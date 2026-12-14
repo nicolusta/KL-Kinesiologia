@@ -89,6 +89,16 @@ h1{font:800 28px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0;white-s
 .yt-imp textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink)}
 .yt-imp select{width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .yt-imp .prog{font-size:14px;color:var(--muted);margin:6px 0 0}
+.conf{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;background:var(--cc);vertical-align:middle}
+.acbox{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:10px;padding:10px 12px;font-size:14px;margin:-4px 0 12px}
+.acbox small{color:var(--ink);opacity:.85}
+.fmap{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;max-width:520px}
+.fmap svg{width:100%;height:auto;display:block}
+.ytres{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:320px;overflow:auto}
+.ytrow{display:flex;gap:10px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;cursor:pointer;color:inherit}
+.ytrow .m{flex:none;width:90px;aspect-ratio:3/2;background:#fff;border-radius:6px;overflow:hidden}
+.ytrow .m svg{width:100%;height:100%}
+.ytrow small{display:block;color:var(--muted);font-size:12px}
 .brand a{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border-radius:8px}
 .brand a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .qdrop{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);max-height:min(70vh,560px);overflow:auto;z-index:60;padding:6px}
@@ -522,7 +532,7 @@ html.vm .ic{width:44px;height:34px}
     <div id="rlist"></div>
     <button class="newr" id="newP" hidden>+ Nueva persona</button>
     <div class="acct" id="acct" hidden></div>
-    <p class="ver-tag">Versión 12: fases corregidas, hombro, imágenes de lesiones y YouTube</p>
+    <p class="ver-tag">Versión 13: clasificación automática de videos de YouTube</p>
     <div class="vista"><p>Ver la página en versión</p><div class="seg" id="seg" role="group" aria-label="Versión"><button data-v="auto">Automática</button><button data-v="m">Celular</button><button data-v="d">Computador</button></div></div>
   </aside>
   <main id="main"></main>
@@ -1248,48 +1258,173 @@ const ZKW = [["Cabeza y cuello",/cuello|cervical|cabeza|atm|mandib|nuca|trapecio
   ["Pantorrilla, tobillo y pie",/tobillo|pie|gemelo|pantorrilla|aquil|plantar|soleo|talon/]];
 const TKW = [["Estiramiento/movilidad",/estira|elonga|movilid|flexibil/],["Equilibrio/propiocepción",/equilib|propiocep|balance|inestab/],["Activación/isométrico",/isometr|activaci/],
   ["Pliometría",/salto|pliometr|hop/],["Respiratorio",/respira/],["Movilidad neural",/neural|neurodin|nervio/],["Control motor/estabilidad",/control|estabiliz|motor/]];
-async function ytTitle(id){
-  try {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v=" + id)}`, {signal: ctl.signal});
-    clearTimeout(tm); if (!r.ok) return "";
-    const j = await r.json(); return str(j.title, 120);
-  } catch(_) { return ""; }
+/* ---------- clasificador automático (título del video o nombre) ---------- */
+const AC_STOP = new Set("de del la las el los un una unos unas con sin para por en y o a al su sus tu tus mi mis como que se este esta estos estas ejercicio ejercicios rutina rutinas video videos tutorial paso pasos kinesiologia kinesiologo kinesiologa kine fisioterapia fisioterapeuta fisio rehabilitacion rehab terapeutico terapeuticos terapeutica terapeuticas proet parte nivel casa hacer haz correctamente correcto bien facil simple mejor mejores tips consejo consejos the of with and for to in on exercise exercises how your you shorts short".split(" "));
+const AC_SYN = [[/elongacion(es)?|elongar|estirar|stretch(ing)?/g,"estiramiento"],[/isquiosurales?|isquios\b|hamstrings?/g,"isquiotibiales"],[/cuadricep\b|quads?\b/g,"cuadriceps"],
+  [/gemelos?|pantorrillas?|gastrocnemios?|calf|calves/g,"gemelo"],[/zancadas?|estocadas?|lunges?/g,"zancada"],[/sentadillas?|squats?/g,"sentadilla"],[/puentes?\b|bridges?/g,"puente"],
+  [/abdominales\b|\babs\b/g,"abdominal"],[/mancuernas?|dumbbells?/g,"mancuerna"],[/bandas? elasticas?|bandas?\b|elasticos?|theraband|ligas?\b|tubo elastico/g,"banda"],[/pesa rusa|kettlebells?/g,"kettlebell"],
+  [/balon suizo|pelota suiza|pelota de pilates|swiss ball|fit ?ball/g,"fitball"],[/rodillo de espuma|foam ?roller|rodillo/g,"foamroller"],[/escalon(es)?|\bstep\b|cajon|banquito/g,"escalon"],
+  [/hombros/g,"hombro"],[/rodillas/g,"rodilla"],[/tobillos/g,"tobillo"],[/munecas/g,"muneca"],[/caderas/g,"cadera"],[/gluteos/g,"gluteo"]];
+const acText = s => { let n = norm(s).replace(/#[\w]+/g, " ").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " "); AC_SYN.forEach(([rx, r]) => n = n.replace(rx, r)); return " " + n + " "; };
+const acTokens = s => acText(s).split(" ").filter(w => w.length > 2 && !AC_STOP.has(w)).map(stem);
+let AC_IDX = null;
+function acIndex(){
+  if (AC_IDX) return AC_IDX;
+  const docs = BUILTIN.map(b => ({x:b, t:new Set(acTokens(b.n + " " + (b.en || "")))}));
+  const df = {}; docs.forEach(d => d.t.forEach(w => df[w] = (df[w] || 0) + 1));
+  const N = docs.length, idf = w => Math.log(1 + N / (1 + (df[w] || 0)));
+  docs.forEach(d => { let s = 0; d.t.forEach(w => s += idf(w) ** 2); d.w = Math.sqrt(s) || 1; });
+  return AC_IDX = {docs, idf};
 }
+// [expresión, músculos, grupo]: dentro de un grupo solo cuenta la primera coincidencia (la más específica)
+const AC_MUS = [
+  [/supraespinos/,["Supraespinoso"],"mr1"],[/infraespinos/,["Infraespinoso"],"mr2"],[/subescapular/,["Subescapular"],"mr3"],
+  [/rotacion externa|rotadores externos|\bre\b de hombro/,["Infraespinoso","Redondo menor"],"mr2"],[/rotacion interna|rotadores internos/,["Subescapular"],"mr3"],
+  [/manguito/,["Supraespinoso","Infraespinoso","Redondo menor","Subescapular"],"mr0"],
+  [/deltoides? (anterior|frontal)|elevacion(es)? frontal/,["Deltoides anterior"],"del"],[/deltoides? (medio|lateral)|elevacion(es)? lateral|vuelos? lateral/,["Deltoides medio"],"del"],
+  [/deltoides? posterior|pajaro|face ?pull|aperturas? invertida/,["Deltoides posterior"],"del"],[/deltoides|press militar|press de hombro|press arnold/,["Deltoides anterior","Deltoides medio"],"del"],
+  [/serrato|punch|empuje escapular|protraccion/,["Serrato anterior"],"ser"],[/pectoral menor/,["Pectoral menor"],"pec"],[/pectoral|\bpecho\b|press de banca|flexion(es)? de brazos|lagartija|push ?up/,["Pectoral mayor (esternal)","Pectoral mayor (clavicular)"],"pec"],
+  [/trapecio (inferior|bajo)|\by\b en prono|letra y/,["Trapecio inferior"],"tra"],[/trapecio medio|\bt\b en prono|letra t/,["Trapecio medio"],"tra"],[/trapecio|encogimiento/,["Trapecio superior"],"tra"],
+  [/romboide|retraccion escapular|remo/,["Romboides","Trapecio medio"],"rom"],[/elevador de la escapula/,["Elevador de la escápula"],"elv"],
+  [/escapul|omoplato/,["Serrato anterior","Trapecio inferior","Trapecio medio"],"esc"],
+  [/dorsal ancho|dorsales|jalon|dominada|pull ?over/,["Dorsal ancho","Redondo mayor"],"dor"],
+  [/multifid/,["Multífidos"],"lum"],[/cuadrado lumbar/,["Cuadrado lumbar"],"cl"],[/erector|paravertebral|lumbar|superman|extension de tronco|hiperextension/,["Erectores espinales","Multífidos"],"lum"],
+  [/biceps femoral/,["Bíceps femoral"],"isq"],[/biceps|curl de brazo|curl martillo/,["Bíceps braquial","Braquial"],"bic"],[/braquiorradial/,["Braquiorradial"],"brr"],
+  [/triceps|fondos|extension de codo|patada de triceps/,["Tríceps (cabeza larga)","Tríceps (cabeza lateral)","Tríceps (cabeza medial)"],"tri"],
+  [/epicondil|extensores de muneca|codo de tenista|extension de muneca/,["Extensores de muñeca"],"mun"],[/epitroclea|flexores de muneca|codo de golf|flexion de muneca/,["Flexores de muñeca"],"mun"],
+  [/pronacion|pronador/,["Pronadores"],"pro"],[/supinacion|supinador/,["Supinador"],"sup"],
+  [/dedos? de la mano|\bdedos?\b(?! del pie)|agarre|pinza|prension|\bmano\b|masilla|plastilina/,["Flexores de dedos","Intrínsecos de la mano"],"man"],[/muneca/,["Flexores de muñeca","Extensores de muñeca"],"mun"],
+  [/transverso|hipopresiv|drawing ?in|vacuum/,["Transverso abdominal"],"tra2"],[/oblicuo|rotacion de tronco|anti ?rotacion|pallof|russian|giro ruso|lenador/,["Oblicuo externo","Oblicuo interno"],"obl"],
+  [/suelo pelvico|piso pelvico|kegel|perine/,["Suelo pélvico"],"sp"],[/diafragm|respiraci/,["Diafragma"],"dia"],
+  [/abdominal|\bcore\b|plancha|abdomen|dead ?bug|bicho muerto|crunch|bird ?dog|perro de caza|estabilidad lumbopelvica/,["Recto abdominal","Transverso abdominal"],"abd"],
+  [/gluteo medio|abduccion de cadera|abductor|almeja|clamshell|monster ?walk|paso lateral|marcha lateral/,["Glúteo medio","Glúteo menor"],"glu"],[/gluteo menor/,["Glúteo menor"],"glu"],
+  [/gluteo|puente|hip ?thrust|extension de cadera|patada de gluteo/,["Glúteo mayor"],"glu"],
+  [/piriforme|piramidal/,["Piriforme"],"pir"],[/psoas|flexor(es)? de cadera|iliaco|flexion de cadera/,["Iliopsoas"],"pso"],[/\btensor\b|\btfl\b|cintilla|banda iliotibial/,["Tensor de la fascia lata"],"tfl"],
+  [/vasto medial|\bvmo\b|vasto interno/,["Vasto medial"],"cua"],[/cuadriceps|extension de rodilla|sentadilla|zancada|prensa|wall ?sit|silla isometrica|step ?up|subida al escalon/,["Recto femoral","Vasto lateral","Vasto medial","Vasto intermedio"],"cua"],
+  [/isquiotibial|curl femoral|nordico|flexion de rodilla|peso muerto/,["Bíceps femoral","Semitendinoso","Semimembranoso"],"isq"],
+  [/aductor|aduccion|copenhague/,["Aductor largo","Aductor mayor","Aductor corto","Grácil"],"adu"],[/sartorio/,["Sartorio"],"sar"],
+  [/soleo/,["Sóleo"],"gem"],[/gemelo|elevacion(es)? de talon|talones|puntillas|puntas de pie|aquiles|aquileo/,["Gastrocnemio medial","Gastrocnemio lateral","Sóleo"],"gem"],
+  [/tibial anterior|dorsiflexion|flexion dorsal/,["Tibial anterior"],"tib"],[/tibial posterior|inversion/,["Tibial posterior"],"tip"],[/peroneo|eversion/,["Peroneo largo","Peroneo corto"],"per"],
+  [/dedos del pie|pie corto|arco plantar|fascia plantar|fascitis|intrinsecos del pie|\bpie\b|\bpies\b/,["Intrínsecos del pie","Flexores de dedos del pie"],"pie"],
+  [/flexores profundos|retraccion cervical|chin ?tuck|menton|doble menton|flexion craneocervical/,["Flexores profundos del cuello"],"cue"],[/esternocleido|\bscm\b/,["Esternocleidomastoideo"],"scm"],
+  [/escaleno/,["Escalenos"],"esa"],[/suboccipital/,["Suboccipitales"],"sub"],[/extension cervical|extensores cervicales/,["Extensores cervicales"],"cue"],[/cuello|cervical/,["Flexores profundos del cuello","Extensores cervicales"],"cue"]
+];
+const M2Z = {}; [["Cabeza y cuello","Cabeza y cuello"],["Hombro y manguito rotador","Hombro"],["Tórax","Pecho"],["Espalda","Espalda"],["Brazo","Brazo"],["Antebrazo y mano","Antebrazo y mano"],["Abdomen y core","Abdomen y core"],["Cadera y glúteo","Cadera y glúteo"],["Muslo","Muslo y rodilla"],["Pierna y pie","Pantorrilla, tobillo y pie"]]
+  .forEach(([r, z]) => (MUSCLE_REGIONS.find(x => x[0] === r) || [0, []])[1].forEach(m => M2Z[m] = z));
+M2Z["Serrato anterior"] = "Hombro";
+const AC_IM = [[/banda/,"Banda elástica"],[/mancuerna/,"Mancuernas"],[/kettlebell/,"Kettlebell"],[/barra ez/,"Barra EZ"],[/barra hexagonal|trap bar/,"Barra hexagonal"],[/barra flexible|flexbar|twist ?bar/,"Barra flexible"],
+  [/barra de dominadas|dominada/,"Barra de dominadas"],[/\bbarra\b|barbell/,"Barra olímpica"],[/polea|cable|crossover/,"Polea"],[/smith/,"Máquina Smith"],[/maquina|prensa|sillon de cuadriceps/,"Máquina"],
+  [/\btrx\b|suspension/,"TRX / suspensión"],[/fitball/,"Fitball"],[/bosu|inestable|disco de equilibrio|cojin|wobble|tabla de equilibrio|balance ?board|propioceptiv/,"Superficie inestable"],
+  [/foamroller/,"Foam roller"],[/toalla/,"Toalla"],[/baston|\bpalo\b|\bvara\b|pica\b/,"Bastón"],[/\bsilla\b/,"Silla"],[/\bbanco\b|camilla/,"Banco o silla"],[/pared|\bmuro\b/,"Pared"],[/escalon/,"Escalón/cajón"],
+  [/balon medicinal|med ?ball/,"Balón medicinal"],[/pelota|balon\b/,"Pelota"],[/masilla|plastilina|putty/,"Masilla terapéutica"],[/tobillera|lastre|lastrad/,"Tobillera lastrada"],[/colchoneta|\bmat\b|esterilla/,"Colchoneta"],[/conos?\b/,"Conos"],[/globo/,"Globo"],[/anillas/,"Anillas"]];
+const AC_T = [["Estiramiento/movilidad",/estiramiento|movilid|flexibilid|automasaje|foamroller|liberacion miofascial/],["Movilidad neural",/neural|neurodinam|deslizamiento del nervio|nervio/],["Respiratorio",/respira|diafragm/],
+  ["Equilibrio/propiocepción",/equilibrio|propiocep|balance|inestable|monopodal|una pierna con ojos/],["Pliometría",/salto|pliometr|\bhop\b|saltar|brinco/],["Activación/isométrico",/isometric|activacion|\biso\b/],
+  ["Control motor/estabilidad",/control motor|estabiliz|estabilidad|disociacion|bird ?dog|dead ?bug|plancha/],["Cardio",/cardio|aerobic|trote|correr|bicicleta|caminata/],["Fuerza",/fortalec|fuerza|potencia|press|remo|curl|sentadilla|peso muerto|excentric/]];
+const AC_Z = [["Cabeza y cuello",/\b(cuello|cervical(es)?|cabeza|atm|mandibul\w*|nuca|cefalea|latigazo)\b/],["Hombro",/\b(hombro|manguito|escapul\w*|rotador\w*|deltoides|supraespinos\w*|infraespinos\w*|subacromial|glenohumeral)\b/],
+  ["Pecho",/\b(pecho|pectoral\w*)\b/],["Espalda",/\b(espalda|lumbar(es)?|columna|toracic\w*|dorsal|remo|lumbago|escoliosis)\b/],["Brazo",/\b(biceps|triceps|codo|brazos?)\b/],
+  ["Antebrazo y mano",/\b(muneca|manos?|dedos?|antebrazo|pulgar|epicondil\w*|epitroclea\w*|carpo|carpiano|agarre)\b/],["Abdomen y core",/\b(abdom\w*|core|transverso|suelo pelvico|piso pelvico|plancha|respiracion|diafragm\w*|oblicuos?)\b/],
+  ["Cadera y glúteo",/\b(cadera|gluteo\w*|piriforme|psoas|pelvi\w*|abductor\w*)\b/],["Muslo y rodilla",/\b(rodilla|cuadriceps|isquiotibiales|muslo|femoral|aductor\w*|sentadilla|lca|menisco|patelar|rotul\w*|zancada)\b/],
+  ["Pantorrilla, tobillo y pie",/\b(tobillo|pies?|gemelo|aquiles|aquilea|aquileo|plantar|soleo|talon(es)?)\b/]];
+const AC_LV = [["Avanzado",/avanzad|dificil|experto/],["Intermedio",/intermedi/],["Principiante",/principiante|basico|inicial|suave|adulto mayor|tercera edad|nivel 1/]];
+function acClassify(title){
+  const txt = acText(title), toks = [...new Set(acTokens(title))];
+  // 1) parecido con los ejercicios de la biblioteca
+  const {docs, idf} = acIndex();
+  let qn = 0; toks.forEach(w => qn += idf(w) ** 2); qn = Math.sqrt(qn) || 1;
+  let top = null, s2 = 0;
+  for (const d of docs){ let s = 0; for (const w of toks) if (d.t.has(w)) s += idf(w) ** 2; s = s / (qn * d.w); if (!top || s > top.s){ s2 = top ? top.s : 0; top = {x:d.x, s}; } else if (s > s2) s2 = s; }
+  const good = top && top.s >= 0.42;
+  // 2) palabras clave de anatomía, implementos y tipo
+  const seen = new Set(), kw = [], kwS = [];
+  AC_MUS.forEach(([rx, ms, g]) => {
+    if (seen.has(g) || !rx.test(txt)) return;
+    if (g === "mr0" && (seen.has("mr1") || seen.has("mr2") || seen.has("mr3"))){ ms.forEach(m => { if (!kw.includes(m) && !kwS.includes(m)) kwS.push(m); }); return; }
+    seen.add(g); ms.forEach(m => { if (!kw.includes(m)) kw.push(m); });
+  });
+  let mp, ms;
+  if (kw.length){ mp = kw.slice(0, 6); ms = [...new Set([...kwS, ...(good ? [...top.x.mp, ...top.x.ms] : [])])].filter(m => !mp.includes(m)).slice(0, 5); }
+  else if (good){ mp = top.x.mp.slice(); ms = top.x.ms.slice(); }
+  else { mp = []; ms = []; }
+  let im = AC_IM.filter(([rx]) => rx.test(txt)).map(([, v]) => v);
+  if (im.includes("Barra de dominadas")) im = im.filter(v => v !== "Barra olímpica");
+  if (!im.length && good){ const rt = acText(top.x.n); im = top.x.im.filter(v => !AC_IM.some(([rx, val]) => val === v && rx.test(rt))); }
+  if (!im.length) im = ["Sin implemento"];
+  const tk = AC_T.find(([, rx]) => rx.test(txt));
+  const tp = tk ? tk[0] : good ? top.x.t : im.some(v => /Banda|Mancuernas|Kettlebell|Polea|Máquina|Barra/.test(v)) ? "Fuerza" : "";
+  const lk = AC_LV.find(([, rx]) => rx.test(txt));
+  const lv = lk ? lk[0] : good ? top.x.lv : "Principiante";
+  const ztxt = txt.replace(/ dorsal(es)? ancho/g, " ").replace(/dedos del pie/g, " pie ");
+  let z = AC_Z.filter(([, rx]) => rx.test(ztxt)).map(([zz]) => zz);
+  mp.forEach(m => { const zz = M2Z[m]; if (zz && !z.includes(zz) && z.length < 3) z.push(zz); });
+  if (!z.length && good) z = toZone(top.x.z);
+  z.sort((a, b) => (ZORD[a] ?? 99) - (ZORD[b] ?? 99));
+  const conf = (good && kw.length) || (top && top.s >= 0.6) ? "alta" : (good || kw.length) ? "media" : "baja";
+  return {z, mp, ms, im, t:tp, lv, conf, ref: good ? top.x.n : "", score: top ? top.s : 0};
+}
+async function ytTitle(id){
+  const u = encodeURIComponent("https://www.youtube.com/watch?v=" + id);
+  for (const ep of [`https://www.youtube.com/oembed?format=json&url=${u}`, `https://noembed.com/embed?url=${u}`]){
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch(ep, {signal: ctl.signal}); clearTimeout(tm);
+      if (!r.ok) continue; const j = await r.json(); if (j && j.title) return str(j.title, 120);
+    } catch(_) {}
+  }
+  return "";
+}
+const CONF_C = {alta:"#1E8E3E", media:"#028CDB", baja:"#D2373C"};
+const confTag = c => `<span class="conf" style="--cc:${CONF_C[c]}">${c === "baja" ? "revisar" : "confianza " + c}</span>`;
 function openYtImport(){
   if (!canWrite){ toast("Inicia sesión para importar"); return; }
   const dlg = $("dlg"); dlg.onclose = null; dlg.style.setProperty("--zc","#E62117");
+  const prev = Object.entries(edits).filter(([id, v]) => id.startsWith("c_yt_") && v && !v.deleted);
   dlg.innerHTML = `<div class="dlg-head"><h2>Importar videos de YouTube</h2><button class="x" data-act="close" aria-label="Cerrar">✕</button></div>
   <form class="dlg-body form yt-imp" id="ytF">
-    <p style="margin:0">Pega uno o varios links de videos (uno por línea). Cada video se crea como un ejercicio con su nombre del video; la zona y el tipo se adivinan por el título y después puedes editarlos.</p>
+    <p style="margin:0">Pega uno o varios links (uno por línea). La app lee el <b>título de cada video</b>, lo compara con los ${BUILTIN.length.toLocaleString("es-CL")} ejercicios de la biblioteca y completa sola la zona, los músculos (y pinta el mapa), los implementos, el tipo y el nivel. Los que tengan poca información quedan marcados para revisar.</p>
     <div class="f"><span>Links de YouTube</span><textarea id="ytL" placeholder="https://www.youtube.com/watch?v=…&#10;https://youtu.be/…&#10;https://www.youtube.com/shorts/…"></textarea></div>
     <div class="f two"><label><span>Zona si no se reconoce</span><select id="ytZ">${ZONES.map(z => `<option>${esc(z[0])}</option>`).join("")}</select></label>
     <label><span>Tipo si no se reconoce</span><select id="ytT">${TIPOS.map(x => `<option${x === "Control motor/estabilidad" ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label></div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ytK" checked> Marcar como ejercicios terapéuticos (KINE)</label>
     <p class="prog" id="ytP"></p>
-    <div class="row-btns"><button class="b1" type="submit" id="ytGo">Importar</button><button class="b2" type="button" data-act="close">Cancelar</button></div>
+    <div id="ytR" class="ytres"></div>
+    <div class="row-btns"><button class="b1" type="submit" id="ytGo">Importar y clasificar</button>${prev.length ? `<button class="b2" type="button" id="ytRe">✨ Reclasificar los ${prev.length} ya importados</button>` : ""}<button class="b2" type="button" data-act="close">Cerrar</button></div>
   </form>`;
-  dlg.onclick = e => { if (e.target === dlg || e.target.closest("[data-act=close]")) dlg.close(); };
+  dlg.onclick = e => { if (e.target === dlg || e.target.closest("[data-act=close]")) dlg.close(); if (e.target.closest("[data-open]")){ openDetail(e.target.closest("[data-open]").dataset.open); } };
+  const row = (id, n, r) => `<button type="button" class="ytrow" data-open="${esc(id)}"><span class="m">${bodyMapLite(r.mp, r.ms, ZONE_VB[r.z[0]])}</span><span><b>${esc(n)}</b><small>${esc(r.z.join(", ") || "Sin zona")} · ${esc(r.mp.slice(0,3).join(", ") || "sin músculos")} · ${esc(r.im.join(", "))}</small>${confTag(r.conf)}</span></button>`;
+  const finish = (ok, skip, rows) => {
+    $("ytP").textContent = `Listo: ${ok} ${ok === 1 ? "video" : "videos"}${skip ? ` · ${skip} ya estaban` : ""}. Toca uno para revisarlo.`;
+    $("ytR").innerHTML = rows.join("");
+    Object.assign(st,{q:"",zone:"",imp:"",mus:"",tipo:"",nivel:"",fav:false,kine:false}); $("q").value = ""; libBuilt = false;
+  };
+  if ($("ytRe")) $("ytRe").addEventListener("click", async () => {
+    if (!await ask({title:"Reclasificar videos", text:`Se volverán a calcular zona, músculos, implementos, tipo y nivel de ${prev.length} videos importados a partir de su título. Los cambios que hiciste a mano en esos campos se reemplazarán.`, ok:"Reclasificar"})) return;
+    const rows = []; let ok = 0;
+    for (const [id, v] of prev){
+      const r = acClassify(v.n || "");
+      const data = {z: r.z.length ? r.z : (v.z || []), mp:r.mp, ms:r.ms, im:r.im, t:r.t || v.t, lv:r.lv, auto:r.conf};
+      if (await save(id, data)){ ok++; rows.push(row(id, v.n, {...r, z:data.z})); }
+    }
+    finish(ok, 0, rows); toast(`Se reclasificaron ${ok} videos`);
+  });
   $("ytF").addEventListener("submit", async e => {
     e.preventDefault();
     const have = new Set(Object.values(edits).map(v => ytId(v && v.f0)).filter(Boolean));
     const ids = [...new Set(($("ytL").value.match(/\S+/g) || []).map(ytId).filter(Boolean))];
     if (!ids.length){ toast("No encontré links de YouTube válidos"); return; }
-    $("ytGo").disabled = true; let ok = 0, skip = 0;
+    $("ytGo").disabled = true; let ok = 0, skip = 0; const rows = [];
     for (let i = 0; i < ids.length; i++){
       const id = ids[i];
       if (have.has(id)){ skip++; continue; }
-      $("ytP").textContent = `Importando ${i + 1} de ${ids.length}…`;
+      $("ytP").textContent = `Leyendo y clasificando ${i + 1} de ${ids.length}…`;
       const title = await ytTitle(id) || `Video de YouTube ${i + 1}`;
-      const nt = norm(title);
-      const z = (ZKW.find(([, rx]) => rx.test(nt)) || [$("ytZ").value])[0];
-      const tp = (TKW.find(([, rx]) => rx.test(nt)) || [$("ytT").value])[0];
-      const data = {n: title, z:[z], im:["Sin implemento"], mp:[], ms:[], t:tp, lv:"Principiante", link:"", f0:"https://www.youtube.com/watch?v=" + id, custom:true, k: $("ytK").checked};
-      if (await save("c_yt_" + id, data)) ok++;
+      const r = acClassify(title);
+      if (!r.z.length) r.z = [$("ytZ").value];
+      if (!r.t) r.t = $("ytT").value;
+      const data = {n:title, z:r.z, im:r.im, mp:r.mp, ms:r.ms, t:r.t, lv:r.lv, link:"", f0:"https://www.youtube.com/watch?v=" + id, custom:true, k:$("ytK").checked, auto:r.conf};
+      if (await save("c_yt_" + id, data)){ ok++; rows.push(row("c_yt_" + id, title, r)); }
     }
-    $("ytP").textContent = `Listo: ${ok} importados${skip ? `, ${skip} ya estaban` : ""}.`;
-    toast(`Se importaron ${ok} videos`);
-    setTimeout(() => { dlg.close(); Object.assign(st,{q:"",zone:"",imp:"",mus:"",tipo:"",nivel:"",fav:false,kine:false}); $("q").value = ""; libBuilt = false; go("lib"); }, 900);
+    $("ytGo").disabled = false; $("ytL").value = "";
+    finish(ok, skip, rows); toast(`Se importaron ${ok} videos`);
   });
   dlg.showModal();
 }
@@ -1587,12 +1722,14 @@ function openForm(id){
   dlg.innerHTML = `
   <div class="dlg-head"><h2>${id ? "Editar ejercicio" : "Nuevo ejercicio"}</h2><button class="x" data-act="close" aria-label="Cerrar">✕</button></div>
   <form class="dlg-body form" id="frm">
-    <div class="f"><span>Nombre</span><input type="text" name="n" required maxlength="120" value="${esc(x.n)}"></div>
+    <div class="f"><span>Nombre</span><div class="urlrow"><input type="text" name="n" required maxlength="120" value="${esc(x.n)}"><button type="button" class="b2" id="acBtn" title="Completa zona, músculos, implementos, tipo y nivel a partir del nombre">✨ Autocompletar</button></div></div>
+    <div class="acbox" id="acBox" hidden></div>
     ${assets ? `<div class="f two gifonly">
       <div class="upl"><span>GIF o video del ejercicio</span><div id="pv0box">${pvHtml(x.main)}</div><input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" data-slot="f0"><small>GIF, foto o video corto (MP4, WebM o MOV), o un link de YouTube. Se reproduce en bucle y sin sonido. Máximo 50 MB.</small><div class="urlrow"><input type="url" id="mediaUrl" placeholder="O pega un link de YouTube o la dirección (URL) de una imagen, GIF o video" aria-label="Dirección de la imagen"><button type="button" class="b2" id="useUrl">Usar dirección</button></div>${x.gif ? `<button type="button" class="clear" data-reset="f0">Quitar GIF o video</button>` : ""}</div>
     </div>` : ""}
     <div class="f"><span>Zona</span>${picks("z", ZONES.map(z=>z[0]), x.z)}</div>
     <div class="f"><span>Implemento</span>${picks("im", IMPS, x.im)}</div>
+    <div class="f"><span>Mapa muscular (se pinta solo)</span><div class="fmap" id="fMap">${bodyMap(x.mp, x.ms)}</div></div>
     <div class="f"><span>Músculo principal</span>${musclePicks("mp", x.mp)}</div>
     <div class="f"><span>Músculos secundarios</span>${musclePicks("ms", x.ms)}</div>
     <div class="f"><span>Tipo</span>${radios("t", TIPOS, x.t)}</div>
@@ -1623,19 +1760,45 @@ function openForm(id){
       toast((isVideo ? "Video listo" : "Imagen lista") + ". Toca Guardar para conservarla.");
     }catch(err){ toast("No se pudo subir (" + (err && err.code || "error") + ")"); }
   }));
+  const updMap = () => { const f = $("frm"); if (!f || !$("fMap")) return; const g = n => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map(i => i.value); $("fMap").innerHTML = bodyMap(g("mp"), g("ms")); };
+  const applyAC = (r, from) => {
+    const f = $("frm");
+    const setC = (name, vals) => f.querySelectorAll(`input[name="${name}"]`).forEach(i => i.checked = vals.includes(i.value));
+    if (r.z.length) setC("z", r.z);
+    if (r.mp.length){ setC("mp", r.mp); setC("ms", r.ms); }
+    setC("im", r.im);
+    if (r.t) f.querySelectorAll('input[name="t"]').forEach(i => i.checked = i.value === r.t);
+    f.querySelectorAll('input[name="lv"]').forEach(i => i.checked = i.value === r.lv);
+    updMap();
+    const b = $("acBox"); b.hidden = false;
+    b.innerHTML = r.mp.length || r.z.length
+      ? `✨ <b>Completado automáticamente</b> desde ${esc(from)} ${confTag(r.conf)}<br><small>Zona: ${esc(r.z.join(", ") || "—")} · Músculos: ${esc(r.mp.join(", ") || "—")} · Implementos: ${esc(r.im.join(", "))} · ${esc(r.t || "—")} · ${esc(r.lv)}${r.ref ? `<br>Se parece a: «${esc(r.ref)}»` : ""}. Revisa y corrige lo que haga falta antes de guardar.</small>`
+      : `No pude reconocer la zona ni los músculos con ese texto. Prueba con un nombre más descriptivo (por ejemplo: "Rotación externa de hombro con banda").`;
+  };
+  const acFromYt = async u => {
+    const id = ytId(u); if (!id) return;
+    const nIn = $("frm").querySelector('input[name="n"]');
+    toast("Leyendo el título del video…");
+    const title = await ytTitle(id);
+    if (!title){ applyAC(acClassify(nIn.value), "el nombre"); return; }
+    if (!nIn.value.trim()) nIn.value = title;
+    applyAC(acClassify(title + " " + nIn.value), "el título del video");
+  };
   const useUrl = () => {
     const inp = $("mediaUrl"); if (!inp) return;
     let u = inp.value.trim();
     if (!u) { toast("Pega primero la dirección de la imagen"); return; }
     if (!ytId(u) && /youtube\.com|youtu\.be|instagram\.com|tiktok\.com|vimeo\.com/i.test(u)) { toast("Ese link no sirve: usa un link de un video de YouTube o la dirección directa de la imagen o video"); return; }
     if (!blob(u)) { toast("La dirección debe empezar con https://"); return; }
-    setPv0(u); up.f0 = u;
+    setPv0(u); up.f0 = u; if (ytId(u)) acFromYt(u);
     const box = $("pv0box"), el = box && box.firstElementChild;
     if (el) el.addEventListener("error", () => toast("No se pudo cargar esa dirección. Prueba con otra o sube el archivo."), { once: true });
     toast("Dirección lista. Toca Guardar para conservarla.");
   };
   if ($("useUrl")) $("useUrl").addEventListener("click", useUrl);
   if ($("mediaUrl")) $("mediaUrl").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); useUrl(); } });
+  $("acBtn").addEventListener("click", () => { const v = $("frm").querySelector('input[name="n"]').value.trim(); if (!v){ toast("Escribe primero el nombre del ejercicio"); return; } applyAC(acClassify(v), "el nombre"); });
+  $("frm").addEventListener("change", e => { if (e.target.name === "mp" || e.target.name === "ms") updMap(); if (e.target.name === "link" && ytId(e.target.value)) acFromYt(e.target.value); });
   $("frm").addEventListener("submit", async e => {
     e.preventDefault();
     const fd = new FormData(e.target);
