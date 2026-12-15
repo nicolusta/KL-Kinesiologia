@@ -664,6 +664,14 @@ html.vm .ic{width:44px;height:34px}
 .mas-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:6px}
 .mas-m{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);font-size:13.5px}.mas-m p{margin:4px 0}
 .edu-i{margin:8px 0}.edu-i blockquote{margin:4px 0 0;padding:8px 12px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.5}
+
+.kc-out:empty{display:none}.kc-box{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:8px 12px;margin:8px 0 14px;font-size:14px}
+.kc-box p{margin:4px 0}.kc-box ul,.kc-box ol{margin:4px 0;padding-left:20px}.kc-box.warn{border-left-color:#E8A317;background:color-mix(in srgb,#E8A317 12%,var(--surface))}
+.kc-box.bad{border-left-color:var(--p-red,#d33);background:color-mix(in srgb,var(--p-red,#d33) 12%,var(--surface))}
+.kq.yel-y{border-color:#ecd48a}.kq.yel-b{border-color:#9cc3ea}.kq.yel-n{border-color:#999}
+.kx-sub{margin:18px 0 6px;font-size:18px;border-top:2px solid var(--line);padding-top:12px}
+.homeb{font-size:12px}
+.kx-chk label{display:flex;gap:8px;align-items:flex-start;line-height:1.3;padding:3px 0}.kx-chk input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -692,7 +700,7 @@ html.vm .ic{width:44px;height:34px}
     <div id="rlist"></div>
     <button class="newr" id="newP" hidden>+ Nueva persona</button>
     <div class="acct" id="acct" hidden></div>
-    <p class="ver-tag">Versión 19: editar y eliminar personas, masoterapia y educación al paciente</p>
+    <p class="ver-tag">Versión 20: preguntas clínicas para marcar, banderas rojas y amarillas, objetivos y rutina para la casa</p>
     <div class="vista"><p>Ver la página en versión</p><div class="seg" id="seg" role="group" aria-label="Versión"><button data-v="auto">Automática</button><button data-v="m">Celular</button><button data-v="d">Computador</button></div></div>
   </aside>
   <main id="main"></main>
@@ -1790,6 +1798,222 @@ document.addEventListener("click", async e => { const b = e.target.closest("[dat
   const box = b.closest(".edu"); const txt = [...box.querySelectorAll(".edu-i")].map(x => x.querySelector("b").textContent + "\n" + x.querySelector("blockquote").textContent.replace(/^«|»$/g, "")).join("\n\n");
   try { await navigator.clipboard.writeText(txt); toast("Texto copiado: puedes pegarlo en WhatsApp o en un correo"); } catch(_){ toast("No se pudo copiar"); } });
 
+/* ---------- preguntas clínicas para marcar: tipo de dolor, irritabilidad, patrones, banderas, comorbilidades, plan ---------- */
+// tipo de dolor: [etiqueta, categoría]  mec = nociceptivo mecánico · infl = inflamatorio · neur = neuropático · noci = sensibilización (nociplástico)
+const KC_PAIN = [["Empeora al moverse o cargar y alivia con reposo","mec"],["Puede señalar el dolor con un dedo (localizado)","mec"],["Aparece con movimientos o posiciones específicas","mec"],
+  ["Rigidez matinal de más de 30 minutos","infl"],["Mejora con el ejercicio y empeora con el reposo","infl"],["Despierta en la segunda mitad de la noche por dolor y rigidez","infl"],["Hinchazón, calor o enrojecimiento de la articulación","infl"],
+  ["Quemazón","neur"],["Sensación eléctrica o de corriente","neur"],["Hormigueo o adormecimiento","neur"],["Baja en una franja bajo el codo o bajo la rodilla","neur"],["Duele con el roce suave de la ropa o las sábanas","neur"],
+  ["Dolor difuso o que cambia de lugar","noci"],["Dolor desproporcionado para la lesión","noci"],["Duele con estímulos que normalmente no duelen (presión suave, frío)","noci"],["Fatiga, mal sueño o sensibilidad a la luz o al ruido","noci"],["Dolor en varias partes del cuerpo","noci"]];
+const KC_PAINTX = {
+  mec:["Nociceptivo mecánico", "El dolor responde a la carga: dosifica el ejercicio con el semáforo (≤ 3/10) y progresa. Terapia manual y agentes físicos como complemento."],
+  infl:["Inflamatorio", "Si no hay un trauma o una sobrecarga clara que lo explique, sospecha una enfermedad reumática (espondiloartritis, artritis) y deriva a evaluación médica. En el brote: ejercicio frecuente de baja intensidad, movilidad y menos carga."],
+  neur:["Neuropático (componente neural)", "Haz examen neurológico (dermatomas, miotomas, reflejos) y neurodinamia. Tratamiento: deslizamientos neurales suaves (sin tensión sostenida), movilidad de la interfase (columna o túnel) y educación. Deriva si hay déficit motor progresivo."],
+  noci:["Sensibilización (nociplástico)", "El sistema nervioso está amplificando el dolor: los tests y tratamientos locales rinden menos. Prioriza educación en neurociencia del dolor, exposición gradual a lo que evita, ejercicio aeróbico, sueño y manejo del estrés. Evita mensajes de daño estructural."]};
+const KC_IRR = [["irr1","¿Una actividad pequeña o de poca duración ya le provoca el dolor?"],["irr2","¿Después de provocarse, el dolor tarda más de 30 minutos en calmarse?"],["irr3","¿El dolor lo obliga a detener la actividad?"]];
+const KC_AGG = ["Estar sentado mucho rato","Agacharse o flexionar el tronco","Toser o estornudar","Estar de pie mucho rato","Caminar","Inclinarse hacia atrás","Subir escaleras","Bajar escaleras","Agacharse en cuclillas","Correr o saltar","Al iniciar el movimiento (primeros pasos)","Levantar el brazo sobre la cabeza","Dormir sobre ese lado","Agarrar o apretar objetos","Girar o inclinar la cabeza","Mirar el celular o el computador","Cargar peso","Vestirse"];
+const KC_REL = ["Reposo","Moverse o caminar","Sentarse","Acostarse","Inclinarse hacia adelante","Cambiar de posición","Calor","Frío","Medicamentos","Nada lo alivia"];
+// banderas rojas generales: [clave, pregunta, urgente]
+const KC_RED = [["rg_peso","¿Bajó más de 5 kg en los últimos 3–6 meses sin proponérselo?",0],["rg_fiebre","¿Ha tenido fiebre, escalofríos o sudor nocturno?",1],["rg_cancer","¿Tiene o tuvo cáncer?",0],
+  ["rg_noche","¿El dolor es constante de noche y no cambia con ninguna posición?",0],["rg_50","¿Es mayor de 50 años y el dolor empezó hace poco sin causa clara?",0],["rg_cort","¿Ha usado corticoides por mucho tiempo o tiene las defensas bajas?",0],
+  ["rg_trauma","¿Tuvo un trauma importante (caída de altura, accidente de tránsito)?",1],["rg_neuro","¿Tiene debilidad, adormecimiento o torpeza que va en aumento?",1],["rg_mal","¿Se siente enfermo/a en general (malestar, cansancio extremo)?",0]];
+const KC_REDX = {
+  rod:["¿El dolor de la pantorrilla aumenta al flexionar el pie hacia arriba, con hinchazón de una sola pierna?","¿Dolor muy intenso y tenso en la pierna tras un golpe o una fractura, que aumenta al estirar los dedos?"],
+  tob:["¿Dolor muy intenso y tenso en la pierna tras un golpe o una fractura, que aumenta al estirar los dedos?","¿Herida o úlcera en el pie con diabetes?"],
+  cad:["¿Usa corticoides o consume alcohol a diario, con dolor inguinal progresivo (necrosis de cadera)?","¿Es un niño/a con cojera y fiebre?","¿Dolor inguinal al correr que no le permite apoyar (fractura por estrés)?"],
+  col:["¿Dolor en el pecho o el abdomen que no cambia con el movimiento?","¿Dolor que empeora acostado y mejora al sentarse, de varias semanas?","¿Antecedente de cáncer con dolor nuevo de espalda?"],
+  cue:["¿Dolor de cabeza nuevo después de los 50 años o distinto a los habituales?","¿Alteración de la visión, o rigidez de nuca con fiebre?","¿Trauma de cuello con dolor en la línea media o hormigueo en los brazos?"],
+  hom:["¿Dolor en el hombro izquierdo o la mandíbula al hacer esfuerzo (corazón)?","¿Dolor en el hombro derecho después de comer (vesícula)?","¿Masa, deformidad o pérdida súbita de fuerza tras un trauma?"],
+  codo:["¿Hinchazón muy tensa del antebrazo tras un trauma o un yeso?","¿Fiebre con codo rojo y caliente?"],
+  mun:["¿Dedo hinchado en forma de salchicha, en semiflexión y muy doloroso al estirarlo (infección del tendón)?","¿Dolor en la tabaquera anatómica después de una caída?"]};
+// banderas amarillas (psicosociales), azules (laborales) y negras (sistema)
+const KC_YEL = [["y_dano","Cree que el dolor significa que se está dañando","y"],["y_evita","Evita moverse o hacer actividades por miedo a empeorar","y"],["y_catas","Piensa que el dolor es terrible y que nunca va a mejorar","y"],["y_animo","Se siente desanimado/a o triste la mayor parte del tiempo","y"],
+  ["y_ansi","Se siente ansioso/a o muy preocupado/a por el dolor","y"],["y_pasivo","Espera que el tratamiento sea solo pasivo (máquinas, masajes, «que lo arreglen»)","y"],["y_sueno","Duerme mal por el dolor o por preocupaciones","y"],["y_fallos","Ha tenido varios tratamientos sin resultado","y"],
+  ["y_sobre","Su familia o entorno lo sobreprotege o le insiste en hacer reposo","y"],["y_aisla","Ha dejado de ver a otras personas o sus pasatiempos","y"],
+  ["b_estres","Mucho estrés o poca satisfacción en su trabajo","b"],["b_miedo","Cree que su trabajo es dañino o que no podrá volver","b"],["b_jefe","Poco apoyo de su jefatura o compañeros","b"],
+  ["n_lic","Tiene licencia médica prolongada por esta lesión","n"],["n_jui","Hay un juicio, seguro o compensación pendiente por la lesión","n"]];
+// antecedentes y comorbilidades: [etiqueta, precaución para el ejercicio y los agentes físicos]
+const KC_COM = [["Diabetes","Revisa los pies y la sensibilidad. Si usa insulina, mide la glicemia: no ejercitar con < 100 mg/dL sin comer algo, ni con > 250 mg/dL y cetonas. Prueba la sensibilidad térmica antes de frío o calor."],
+  ["Hipertensión arterial","Mide la presión antes de ejercitar: no hacer ejercicio intenso con ≥ 180/110 mmHg. Evita la maniobra de Valsalva (que no aguante la respiración) en ejercicios de fuerza."],
+  ["Enfermedad cardíaca","Intensidad moderada controlada con la escala de Borg (11–13 / «algo duro») y signos de alarma (dolor en el pecho, falta de aire, mareo). Coordina con su médico."],
+  ["Marcapasos o desfibrilador","No usar TENS ni electroestimulación."],["Anticoagulantes","Evita masaje profundo y técnicas que produzcan hematomas; vigila moretones."],
+  ["Osteoporosis","Evita flexión de tronco con carga y torsiones bruscas; incluye fuerza progresiva y equilibrio (previenen fracturas y caídas). No manipulaciones de alta velocidad."],
+  ["Cáncer (actual o previo)","No aplicar agentes físicos sobre una zona con tumor activo; ante dolor nuevo, sin causa mecánica o nocturno, deriva. Coordina con su equipo oncológico."],
+  ["Embarazo","No electroterapia en abdomen ni zona lumbopélvica. Desde el 2.º trimestre evita estar mucho tiempo boca arriba. Ejercicio de intensidad moderada es seguro y recomendado."],
+  ["Artritis reumatoide o inflamatoria","En el brote: menos carga, movilidad y ejercicio en agua; fuera del brote, fuerza progresiva. Cuidado con la columna cervical alta en artritis reumatoide."],
+  ["Epilepsia","No aplicar electroterapia en la cabeza ni el cuello; ejercicio con supervisión si las crisis no están controladas."],
+  ["Trombosis venosa previa","Vigila signos de trombosis (pantorrilla caliente, hinchada y dolorosa). No masajes la pierna afectada sin descartarla."],
+  ["Alteración de la sensibilidad","Prueba la sensibilidad térmica y dolorosa antes de aplicar frío, calor o electroterapia."],
+  ["Implante metálico en la zona","No usar diatermia ni onda corta. TENS y NMES sí se pueden usar."],
+  ["Fuma","Retrasa la consolidación ósea y la cicatrización: considera plazos más largos y educa."],
+  ["Obesidad","Prioriza ejercicios con poca carga articular (bicicleta, agua, máquinas) y progresa el impacto de a poco. La baja de peso reduce el dolor de rodilla y cadera."],
+  ["Asma o EPOC","Que tenga su inhalador a mano; controla la disnea con la escala de Borg y prefiere intervalos."],
+  ["Depresión o ansiedad diagnosticada","Considéralo en la educación y las metas; el ejercicio también mejora el ánimo. Coordina con su tratante."]];
+// chequeo antes de indicar ejercicio
+const KC_PARQ = [["pq1","¿Ha sentido dolor u opresión en el pecho al hacer esfuerzo?"],["pq2","¿Ha tenido mareos o desmayos en el último año?"],["pq3","¿Le falta el aire más de lo esperado al hacer poco esfuerzo?"],["pq4","¿Siente palpitaciones o el corazón irregular?"],["pq5","¿Tiene la presión alta sin control?"],["pq6","¿Algún médico le ha restringido hacer ejercicio?"]];
+// tratamientos previos
+const KC_PREV = ["Reposo","Antiinflamatorios o analgésicos","Kinesiología previa","Infiltración","Cirugía","Órtesis, rodillera o faja","Masajes o acupuntura"];
+// implementos en casa: [etiqueta, implementos de la biblioteca]
+const KC_HOME = [["Banda elástica",["Banda elástica"]],["Mancuernas o pesas",["Mancuernas","Kettlebell","Martillo/mancuerna de un extremo","Tobillera lastrada"]],["Escalón o escalera",["Escalón/cajón"]],["Pelota pequeña",["Pelota"]],["Fitball",["Fitball"]],["Rodillo (foam roller)",["Foam roller"]],["Barra o TRX",["Barra de dominadas","TRX / suspensión"]],["Masilla o plasticina",["Masilla terapéutica"]],["Cojín inestable o Bosu",["Superficie inestable"]],["Bicicleta",[]]];
+const KC_HOME_BASE = ["Sin implemento","Peso corporal","Pared","Silla","Toalla","Banco o silla","Bastón","Globo","Camilla","Colchoneta"];
+// objetivos: [etiqueta, objetivo medible]
+const KC_GOAL = [["Disminuir el dolor", d => `Disminuir el dolor${d.ena_a ? ` de ENA ${d.ena_a}/10` : ""} a ≤ 3/10 en las actividades diarias en 4–6 semanas.`],
+  ["Caminar sin dolor", () => "Caminar 30 minutos continuos con dolor ≤ 2/10 en 6 semanas."], ["Dormir sin dolor", () => "Dormir toda la noche sin despertar por dolor en 4 semanas."],
+  ["Subir y bajar escaleras", () => "Subir y bajar 2 pisos alternando los pies, sin apoyarse en la baranda y con dolor ≤ 2/10, en 6–8 semanas."],
+  ["Levantarse y sentarse sin ayuda", () => "Levantarse de una silla sin usar los brazos 5 veces seguidas en menos de 12 s en 6 semanas."],
+  ["Volver al trabajo", d => `Reintegrarse a su trabajo${d.ocup ? ` (${d.ocup})` : ""} con sus tareas completas y dolor ≤ 3/10 en 8–12 semanas.`],
+  ["Volver al deporte", d => `Volver a ${d.dep || "su deporte"} tras cumplir los criterios de alta: fuerza y pruebas funcionales con simetría ≥ 90 % respecto del lado sano, sin dolor ni inestabilidad.`],
+  ["Cargar objetos o a un hijo/a", () => "Levantar y llevar 10 kg desde el suelo con buena técnica y dolor ≤ 2/10 en 6–8 semanas."],
+  ["Usar el brazo sobre la cabeza", () => "Alcanzar un estante alto y mantener el brazo elevado 1 minuto con dolor ≤ 2/10 en 6–8 semanas."],
+  ["Usar la mano (agarrar, escribir)", () => "Recuperar al menos el 90 % de la fuerza de agarre del lado sano (dinamometría) y escribir 15 minutos sin dolor en 6–8 semanas."],
+  ["Recuperar el movimiento", () => "Recuperar ≥ 90 % del rango del lado sano en los movimientos limitados en 6–8 semanas."],
+  ["Mejorar el equilibrio y evitar caídas", () => "Mantener el apoyo en un pie ≥ 10 s y realizar el Timed Up and Go en menos de 12 s en 8 semanas."],
+  ["Prevenir nuevas lesiones", () => "Mantener un programa de fuerza y control 2–3 veces por semana después del alta."]];
+
+const kyn = (key, val) => `<span class="kq-b">${[["s","Sí"],["n","No"]].map(([v, l]) => `<button type="button" data-yn="${key}|${v}" class="${val === v ? "on " + v : ""}">${l}</button>`).join("")}</span>`;
+const kchk = (p, list) => { const arr = fxGet(fxSt.f, p) || []; return `<div class="fx-obs kx-chk">${list.map(l => `<label><input type="checkbox" data-fc="${p}" value="${esc(l)}"${arr.includes(l) ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>`; };
+function kxRegion(f){ try { return kxAnalyze(f).rk; } catch(_){ return null; } }
+// ---------- interpretación ----------
+function kxClin(f){
+  const d = f.d || {}, y = f.yn || {}, out = {};
+  const has = (arr, l) => (d[arr] || []).includes(l);
+  // tipo de dolor
+  const sc = {mec:0, infl:0, neur:0, noci:0};
+  KC_PAIN.forEach(([l, k]) => { if (has("pmech", l)) sc[k]++; });
+  if (/^s/i.test(d.dirr || "")) sc.neur += 0.5;
+  if ((d.dtipo || []).some(x => /electr|quem/i.test(x))) sc.neur += 0.5;
+  if (/más de 3/i.test(d.evol || "")) sc.noci += 0.5;
+  const ord = Object.entries(sc).sort((a, b) => b[1] - a[1]);
+  if (ord[0][1] >= 1.5 || (ord[0][0] === "neur" && ord[0][1] >= 1)){
+    const main = ord[0][0], sec = ord[1][1] >= 1.5 ? ord[1][0] : null;
+    out.pain = {k:main, sec, label:KC_PAINTX[main][0] + (sec ? " con componente " + KC_PAINTX[sec][0].toLowerCase() : ""), tx:[KC_PAINTX[main][1], ...(sec ? [KC_PAINTX[sec][1]] : [])]};
+  }
+  // irritabilidad
+  let ir = ["irr1","irr2","irr3"].filter(k => y[k] === "s").length;
+  if (+d.ena_a >= 7) ir += 1; if (/despierta/i.test(d.dmn || "")) ir += 0.5;
+  const irAns = ["irr1","irr2","irr3"].some(k => y[k]);
+  if (irAns || d.ena_a){
+    const lvl = ir >= 2 || (y.irr1 === "s" && y.irr2 === "s") ? "alta" : ir >= 1 ? "moderada" : "baja";
+    out.irr = {lvl, tx:{alta:["Examen: lo esencial y el test más importante primero, sin sobrepresión ni muchos movimientos repetidos.","Tratamiento: isométricos y movilidad sin dolor, 1–2 series, sesiones cortas y frecuentes. Agentes físicos y educación para calmar. Progresa cuando el dolor se calme en menos de 30 minutos."],
+      moderada:["Examen: completo pero dosificado; registra la respuesta al final de la sesión.","Tratamiento: carga moderada (2–3 series, RPE 5–6), dolor ≤ 3/10 durante y vuelta al basal en 24 h."],
+      baja:["Examen: puedes explorar a fondo (sobrepresión, movimientos repetidos, pruebas funcionales exigentes).","Tratamiento: carga moderada a alta (RPE 7–8) y tareas específicas de su actividad o deporte."]}[lvl]};
+  }
+  // patrones de agravantes y aliviantes
+  const P = [];
+  const flex = ["Estar sentado mucho rato","Agacharse o flexionar el tronco","Toser o estornudar"].filter(l => has("agg", l)).length;
+  const ext = ["Estar de pie mucho rato","Caminar","Inclinarse hacia atrás"].filter(l => has("agg", l)).length;
+  if (flex >= 2 && !has("rel", "Sentarse")) P.push(["Intolerancia a la flexión", "Probable preferencia direccional hacia la extensión (patrón discal). Prueba movimientos repetidos en extensión (McKenzie): si el dolor se centraliza, úsalos como ejercicio en casa; evita por ahora sentarse mucho rato y agacharse con carga."]);
+  if (ext >= 2 && (has("rel", "Sentarse") || has("rel", "Inclinarse hacia adelante"))) P.push(["Intolerancia a la extensión", "Patrón de estenosis o facetario: ejercicios en flexión (rodillas al pecho, inclinación pélvica), bicicleta y caminata con descansos; evita la extensión mantenida."]);
+  if (has("agg", "Al iniciar el movimiento (primeros pasos)")) P.push(["Dolor al iniciar el movimiento", "Típico de tendinopatía, fascitis plantar y artrosis: mejora al «calentar». Indica movilidad suave antes de levantarse y carga progresiva."]);
+  if (has("agg", "Dormir sobre ese lado")) P.push(["Dolor al acostarse sobre el lado", "Compresión de tendones (manguito rotador, glúteo medio). Enseña posiciones para dormir con almohada y evita la compresión mantenida."]);
+  if (has("agg", "Mirar el celular o el computador") || has("agg", "Girar o inclinar la cabeza")) P.push(["Dolor con posturas sostenidas de cuello", "Pausas activas cada 30–45 min, ergonomía de pantalla a la altura de los ojos y ejercicios de flexores profundos y escapulares."]);
+  if (has("agg", "Agarrar o apretar objetos")) P.push(["Dolor al agarrar", "Sobrecarga de extensores o flexores del antebrazo o de la base del pulgar: modifica el agarre (palma hacia arriba, mangos más gruesos) y carga isométrica progresiva."]);
+  if (has("agg", "Bajar escaleras") || has("agg", "Agacharse en cuclillas")) P.push(["Dolor al bajar o agacharse", "Alta carga patelofemoral: fortalece cuádriceps y glúteos en rangos tolerados y progresa la profundidad."]);
+  if (has("rel", "Nada lo alivia")) P.push(["Nada lo alivia", "Dolor que no cambia con nada: revisa banderas rojas y la posibilidad de sensibilización."]);
+  out.pat = P;
+  // banderas rojas
+  const rk = kxRegion(f);
+  out.red = KC_RED.filter(([k]) => y[k] === "s").map(([, q, u]) => ({q, u}));
+  (KC_REDX[rk] || []).forEach((q, i) => { if (y["rx_" + rk + i] === "s") out.red.push({q, u:1}); });
+  // banderas amarillas
+  const Y = KC_YEL.filter(([k]) => y[k] === "s");
+  const core = Y.filter(([k]) => ["y_dano","y_evita","y_catas","y_animo","y_ansi"].includes(k)).length;
+  const yAns = KC_YEL.some(([k]) => y[k]);
+  if (yAns){
+    const risk = core >= 3 || Y.length >= 6 ? "alto" : Y.length >= 2 ? "medio" : "bajo";
+    out.yel = {risk, n:Y.length, items:Y.map(x => x[1]), blue:Y.some(x => x[2] === "b"), black:Y.some(x => x[2] === "n"),
+      tx:{bajo:"Riesgo bajo de cronicidad: educación breve, ejercicio y seguimiento.", medio:"Riesgo medio: ejercicio progresivo con educación en dolor y metas funcionales; revisa las creencias en cada sesión.", alto:"Riesgo alto: enfoque psicológicamente informado. Educación en neurociencia del dolor, exposición gradual a las actividades que teme (empieza por las menos amenazantes), metas funcionales, refuerza que puede lograrlo. Considera derivar a psicología si el ánimo bajo o la ansiedad son marcados."}[risk]};
+  }
+  // comorbilidades y ejercicio
+  out.com = KC_COM.filter(([l]) => has("com", l));
+  out.parq = KC_PARQ.filter(([k]) => y[k] === "s").map(x => x[1]);
+  // tratamientos previos
+  const pv = []; const ok = d.prevok || [];
+  if (has("prev", "Reposo") && !ok.includes("Reposo")) pv.push("El reposo no le ayudó: explícale que la recuperación viene de la carga progresiva, no del reposo.");
+  if (has("prev", "Kinesiología previa") && !ok.includes("Kinesiología previa")) pv.push("Kinesiología previa sin resultado: pregunta qué se hizo. Si fue principalmente pasiva o sin progresión de carga, explica que ahora el foco será el ejercicio activo y dosificado.");
+  if (has("prev", "Infiltración")) pv.push("Infiltración de corticoide reciente en un tendón: evita cargas altas las primeras 2 semanas; su efecto es transitorio y el ejercicio es lo que da el resultado a largo plazo.");
+  if (has("prev", "Cirugía")) pv.push("Cirugía previa en la zona: revisa la cicatriz, el protocolo y las restricciones del cirujano.");
+  if (has("prev", "Órtesis, rodillera o faja") && !ok.includes("Órtesis, rodillera o faja")) pv.push("Usa órtesis o faja: planifica retirarla de a poco a medida que gane fuerza, para evitar dependencia.");
+  if (ok.length) pv.push("Le ayudó: " + ok.join(", ").toLowerCase() + ". Úsalo como recurso para manejar las crisis.");
+  out.prev = pv;
+  // casa, tiempo y objetivos
+  const set = new Set(KC_HOME_BASE); (d.home || []).forEach(l => (KC_HOME.find(h => h[0] === l) || [, []])[1].forEach(i => set.add(i)));
+  out.home = {set, list:d.home || [], any:(d.home || []).length > 0 || !!d.tmin};
+  const min = parseInt(d.tmin || "", 10) || 20; out.home.n = Math.max(3, Math.min(10, Math.round(min / 4))); out.home.days = d.tdias || "";
+  out.goals = (d.goals || []).map(l => KC_GOAL.find(g => g[0] === l)).filter(Boolean).map(g => g[1](d));
+  if (rk && out.goals.length && EV_REG[rk]) out.measure = EV_REG[rk].func.slice(0, 2);
+  return out;
+}
+// ---------- vistas ----------
+function kxChecksHtml(){
+  const f = fxSt.f; f.yn = f.yn || {}; const y = f.yn;
+  return `<p class="muted">Marca lo que refiere el paciente. Cada bloque se interpreta al instante y pasa al diagnóstico CIF y al tratamiento.</p>
+  <h4>🔥 ¿Cómo es su dolor?</h4>${kchk("d.pmech", KC_PAIN.map(x => x[0]))}<div class="kc-out" data-kc="pain"></div>
+  <h4>⚡ Irritabilidad</h4><div class="kq-list">${KC_IRR.map(([k, q]) => `<div class="kq"><span>${esc(q)}</span>${kyn(k, y[k])}</div>`).join("")}</div><div class="kc-out" data-kc="irr"></div>
+  <h4>📈 ¿Qué lo empeora?</h4>${kchk("d.agg", KC_AGG)}<h4>📉 ¿Qué lo alivia?</h4>${kchk("d.rel", KC_REL)}<div class="kc-out" data-kc="pat"></div>
+  <h4>🚩 Banderas rojas</h4><div class="kq-list">${KC_RED.map(([k, q]) => `<div class="kq red"><span>${esc(q)}</span>${kyn(k, y[k])}</div>`).join("")}</div><div class="kq-list" data-kcred></div><div class="kc-out" data-kc="red"></div>
+  <h4>🟡 Banderas amarillas, azules y negras</h4><p class="muted">Amarillas: creencias y emociones · azules: trabajo · negras: licencias, seguros y juicios.</p><div class="kq-list">${KC_YEL.map(([k, q, t]) => `<div class="kq yel-${t}"><span>${esc(q)}</span>${kyn(k, y[k])}</div>`).join("")}</div><div class="kc-out" data-kc="yel"></div>
+  <h4>🩺 Antecedentes y comorbilidades</h4>${kchk("d.com", KC_COM.map(x => x[0]))}<div class="kc-out" data-kc="com"></div>
+  <h4>❤️ Antes de indicar ejercicio</h4><div class="kq-list">${KC_PARQ.map(([k, q]) => `<div class="kq"><span>${esc(q)}</span>${kyn(k, y[k])}</div>`).join("")}</div><div class="kc-out" data-kc="parq"></div>
+  <h4>🔁 ¿Qué ha probado antes?</h4>${kchk("d.prev", KC_PREV)}<p class="muted">¿Qué le ayudó?</p>${kchk("d.prevok", KC_PREV)}<div class="kc-out" data-kc="prev"></div>`;
+}
+function kxPlanCtxHtml(){
+  return `<h4>🎯 Objetivos del paciente</h4>${kchk("d.goals", KC_GOAL.map(x => x[0]))}<div class="kc-out" data-kc="goals"></div>
+    <h4>🏠 ¿Qué tiene en casa para hacer ejercicio?</h4>${kchk("d.home", KC_HOME.map(x => x[0]))}
+    <div class="fx-grid"><label class="fx-f"><span>Días por semana para ejercicios en casa</span>${fSel("d.tdias", ["","1","2","3","4","5","6","7"])}</label><label class="fx-f"><span>Minutos por sesión</span>${fSel("d.tmin", ["","10","15","20","30","45","60"])}</label></div><div class="kc-out" data-kc="home"></div>`;
+}
+function kxClinPart(f, k){
+  const C = kxClin(f);
+  const box = (cls, h, body) => `<div class="kc-box ${cls}"><b>${h}</b>${body}</div>`;
+  if (k === "pain") return C.pain ? box("", `Predominio: ${esc(C.pain.label)}`, C.pain.tx.map(t => `<p>${esc(t)}</p>`).join("")) : "";
+  if (k === "irr") return C.irr ? box(C.irr.lvl === "alta" ? "warn" : "", `Irritabilidad ${C.irr.lvl}`, C.irr.tx.map(t => `<p>${esc(t)}</p>`).join("")) : "";
+  if (k === "pat") return C.pat.length ? box("", "Patrones", C.pat.map(([h, t]) => `<p><b>${esc(h)}:</b> ${esc(t)}</p>`).join("")) : "";
+  if (k === "red") return C.red.length ? box("bad", `🚩 ${C.red.length} bandera${C.red.length > 1 ? "s" : ""} roja${C.red.length > 1 ? "s" : ""}`, `<p>${C.red.some(r => r.u) ? "<b>Derivación urgente</b> (servicio de urgencia) si el cuadro es agudo o progresivo." : "Deriva a evaluación médica antes de iniciar o en paralelo, según la gravedad."} Registra la derivación.</p><ul>${C.red.map(r => `<li>${esc(r.q)}${r.u ? " <b>(urgente)</b>" : ""}</li>`).join("")}</ul>`) : "";
+  if (k === "yel") return C.yel ? box(C.yel.risk === "alto" ? "warn" : "", `Riesgo psicosocial ${C.yel.risk} (${C.yel.n} de ${KC_YEL.length})`, `<p>${esc(C.yel.tx)}</p>${C.yel.blue ? "<p><b>Banderas azules:</b> conversa sobre el trabajo, adapta tareas y planifica un retorno gradual.</p>" : ""}${C.yel.black ? "<p><b>Banderas negras:</b> la licencia o el juicio pueden mantener la discapacidad; pon metas funcionales concretas y coordina con el médico tratante.</p>" : ""}`) : "";
+  if (k === "com") return C.com.length ? box("", "Precauciones", `<ul>${C.com.map(([l, t]) => `<li><b>${esc(l)}:</b> ${esc(t)}</li>`).join("")}</ul>`) : "";
+  if (k === "parq") return C.parq.length ? box("bad", "Antes de ejercicio moderado o intenso", `<p>Respondió «sí» en el chequeo: coordina una evaluación médica antes de subir la intensidad. Mientras tanto, ejercicio de baja intensidad con control de presión arterial, frecuencia cardíaca y escala de Borg.</p>`) : "";
+  if (k === "prev") return C.prev.length ? box("", "A considerar", C.prev.map(t => `<p>${esc(t)}</p>`).join("")) : "";
+  if (k === "goals") return C.goals.length ? box("", "Objetivos medibles", `<ol>${C.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ol>${C.measure ? `<p class="muted">Mide al inicio y al alta con: ${esc(C.measure.join(" · "))}.</p>` : ""}`) : "";
+  if (k === "home") return C.home.any ? box("", "Rutina para la casa", `<p>Se propondrán hasta <b>${C.home.n} ejercicios</b> que pueda hacer con ${C.home.list.length ? esc(C.home.list.join(", ").toLowerCase()) : "su peso corporal"}${C.home.days ? `, ${esc(C.home.days)} días por semana` : ""}. En el tratamiento usa «🏠 Crear rutina para la casa».</p>`) : "";
+  return "";
+}
+function kxRedRegHtml(f){ const rk = kxRegion(f), y = f.yn || {}; if (!rk) return `<p class="muted">Cuando escribas el motivo o el diagnóstico aparecerán también las banderas rojas de la región.</p>`;
+  return `<p class="muted">De ${esc(FSEG[rk].toLowerCase())}:</p>` + (KC_REDX[rk] || []).map((q, i) => `<div class="kq red"><span>${esc(q)}</span>${kyn("rx_" + rk + i, y["rx_" + rk + i])}</div>`).join(""); }
+function kxClinRefresh(){ if (!fxSt.f) return; const rk = kxRegion(fxSt.f) || "";
+  document.querySelectorAll("[data-kcred]").forEach(b => { if (b.dataset.rk !== rk || !b.innerHTML){ b.dataset.rk = rk; b.innerHTML = kxRedRegHtml(fxSt.f); } }); document.querySelectorAll("[data-kc]").forEach(b => { b.innerHTML = kxClinPart(fxSt.f, b.dataset.kc); }); }
+// resumen completo para el tratamiento y la página de la persona
+function kxKeysHtml(f){
+  const parts = ["red","parq","pain","irr","pat","yel","com","prev","goals"].map(k => kxClinPart(f, k)).filter(Boolean);
+  return parts.length ? `<section class="cif-card"><h3>Claves para el diagnóstico y el tratamiento</h3>${parts.join("")}</section>` : "";
+}
+// texto adicional para el motor de tratamiento
+function kxClinText(f){
+  const C = kxClin(f), t = [];
+  if (C.pain && (C.pain.k === "neur" || C.pain.sec === "neur")) t.push("Dolor irradiado con hormigueo.");
+  if (C.yel && (C.yel.risk !== "bajo" || (f.yn || {}).y_evita === "s")) t.push("Miedo al movimiento.");
+  if ((f.yn || {}).y_catas === "s") t.push("Catastrofización del dolor.");
+  if ((f.yn || {}).y_sueno === "s") t.push("Duerme mal.");
+  return t.join(" ");
+}
+// ¿se puede hacer en casa con lo que tiene?
+const kxHomeOk = (x, set) => x && (x.im || []).length && x.im.every(i => set.has(i));
+// marcar y responder Sí / No en cualquier parte (ficha o edición desde Personas)
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-yn]"); if (!b || !fxSt.f) return;
+  const [k, v] = b.dataset.yn.split("|"); const f = fxSt.f; f.yn = f.yn || {};
+  f.yn[k] = f.yn[k] === v ? "" : v; fxSave();
+  b.parentElement.querySelectorAll("button").forEach(x => { const vv = x.dataset.yn.split("|")[1]; x.className = f.yn[k] === vv ? "on " + vv : ""; });
+  kxCifRefresh();
+});
+// rutina para la casa: reparte entre los grupos solo los ejercicios que puede hacer con lo que tiene
+function kxHomeRoutine(home){
+  const G = (cifSt.res || {}).G || []; const pools = G.map(g => g.ex.filter(id => kxHomeOk(findEx(id), home.set)));
+  const pick = []; let i = 0; while (pick.length < home.n && pools.some(p => p.length)){ const p = pools[i % pools.length]; if (p.length){ const id = p.shift(); if (!pick.includes(id)) pick.push(id); } i++; }
+  if (!pick.length){ toast("Ninguno de los ejercicios propuestos se puede hacer solo con lo que tiene en casa"); return; }
+  cifSt.off = new Set(G.flatMap(g => g.ex).filter(id => !pick.includes(id)));
+  document.querySelectorAll("input[data-x]").forEach(c => c.checked = pick.includes(c.dataset.x));
+  cifToRoutine();
+}
+
 function cifAgents(c){
   const A = [], J = [...c.joints], j0 = c.les ? REG2J[c.les.r] : J[0];
   const lumbarChronic = c.region === "Columna dorsal y lumbar" && c.stage >= 3 && !c.fract && !c.surg;
@@ -2255,6 +2479,7 @@ function fxText(f, withExam){
   if (d.dloc) p.push(`Dolor en ${d.dloc}${d.ena_a ? `, ENA ${d.ena_a}/10` : ""}.`);
   if (/^s/i.test(d.dirr || "") && d.dirrw) p.push(`Dolor irradiado hacia ${d.dirrw}.`);
   if (d.dgat) p.push("El dolor aumenta al " + d.dgat.replace(/\.?$/, "."));
+  if ((d.agg || []).length) p.push("El dolor aumenta al " + d.agg.join(", ").toLowerCase() + ".");
   if (d.avd) p.push("Le cuesta " + d.avd.replace(/^le cuesta /i, "").replace(/\.?$/, "."));
   if (d.part) p.push(d.part.replace(/\.?$/, "."));
   if (withExam){
@@ -2309,7 +2534,7 @@ function fxRenderEdit(keepScroll){
   const guide = fxGuideHtml();
   $("evBody").innerHTML = `
   <div class="fx-bar"><button class="b2 sm" id="fxBack">← Fichas</button><b>${esc(d.nombre || "Nueva ficha")}</b><span id="fxStat" class="muted"></span><span class="sp"></span><button class="b2 sm" id="fxPer">👤 Ver en Personas</button><button class="b2 sm" id="fxPrint">🖨️ Imprimir</button>${canWrite ? `<button class="clear" id="fxDel">Eliminar</button>` : ""}</div>
-  <nav class="fx-nav">${[["fx1","Datos"],["fx2","Anamnesis"],["fx3","Dolor"],["fx3c","Contexto"],["fxD","Diagnóstico CIF"],["fx4","Razonamiento"],["fx5","Inspección"],["fx6","ROM"],["fx7","Fuerza"],["fx8","Funcionales"],["fx9","Tratamiento"]].map(([a, l]) => `<a href="#${a}">${l}</a>`).join("")}</nav>
+  <nav class="fx-nav">${[["fx1","Datos"],["fx2","Anamnesis"],["fx3","Dolor"],["fx3q","Preguntas clínicas"],["fx3c","Contexto y objetivos"],["fxD","Diagnóstico CIF"],["fx4","Razonamiento"],["fx5","Inspección"],["fx6","ROM"],["fx7","Fuerza"],["fx8","Funcionales"],["fx9","Tratamiento"]].map(([a, l]) => `<a href="#${a}">${l}</a>`).join("")}</nav>
   ${sec("fx1", "Datos personales", `<div class="fx-grid">${fIn("d.nombre","Nombre")}${fIn("d.edad","Edad","","number")}<label class="fx-f"><span>Sexo</span>${fSel("d.sexo", ["","Femenina","Masculino","Otro"])}</label>${fIn("d.ocup","A qué se dedica / qué hace")}</div>`, true)}
   ${sec("fx2", "Anamnesis remota y próxima", `<h4>Anamnesis remota</h4><div class="fx-grid">${fIn("d.enf","Enfermedades de base / alergias","","ta")}${fIn("d.farm","Fármacos","","ta")}${fIn("d.cir","Antecedentes de cirugía","","ta")}${fIn("d.lesant","Lesiones anteriores","","ta")}${fIn("d.dep","Deportes (cada cuánto)")}${fIn("d.hab","Hábitos (fumar/alcohol/dormir/estrés)")}${fIn("d.viv","Casa o depto / pisos")}${fIn("d.vive","Con quién vive")}${fIn("d.trans","Método de traslado")}</div>
     <h4>Anamnesis próxima</h4><div class="fx-grid">${fIn("d.motivo","Motivo de consulta","Ej.: dolor en la rodilla derecha al bajar escaleras","ta")}${fIn("d.mec","Mecanismo de lesión","Ej.: torsión jugando fútbol","ta")}${fIn("d.dx","Diagnóstico médico")}${fIn("d.fecha","Fecha de la lesión y/u operación")}<label class="fx-f"><span>Lado afectado</span>${fSel("d.lado", ["","Derecho","Izquierdo","Bilateral"])}</label>${fIn("d.avd","Limitaciones en AVD","Ej.: subir escaleras, agacharse","ta")}${fIn("d.part","Restricción en su participación (trabajo, vida diaria, deporte)","","ta")}${fIn("d.redes","Redes de apoyo")}${fIn("d.obj","Objetivo de la terapia","","ta")}</div>`, true)}
@@ -2318,6 +2543,7 @@ function fxRenderEdit(keepScroll){
     ${fIn("d.ena_a","ENA actual","0–10","number")}${fIn("d.ena_max","ENA máxima","0–10","number")}${fIn("d.ena_min","ENA mínima","0–10","number")}<label class="fx-f"><span>Mañana / noche</span>${fSel("d.dmn", ["","Peor en la mañana","Peor en la noche","Igual","Despierta de noche por dolor"])}</label>
     ${fIn("d.dgat","Actividades que gatillan el dolor","Ej.: subir escaleras, sentadilla, estar sentado mucho rato","ta")}${fIn("d.dcalm","Actividades que calman el dolor","","ta")}</div><div class="fx-ena">${fImg("ena")}</div>
     <div class="row-btns"><button class="b1" id="fxGuide">🔎 Analizar: preguntas clave y examen físico</button></div>`, true)}
+  ${sec("fx3q", "Preguntas clínicas (marcar)", kxChecksHtml(), true)}
   ${sec("fx3c", "Actividades, participación y contexto", `<p class="muted">Estos datos completan el diagnóstico kinesiológico según la CIF (actividad, participación y factores contextuales).</p>${kxCtxHtml()}`, true)}
   ${sec("fxD", "Diagnóstico kinesiológico (CIF)", `<div id="fxCif"></div>`, true)}
   ${sec("fx4", "Razonamiento clínico y guía del examen", `<div id="fxG">${guide}</div>`, true)}
@@ -2384,7 +2610,7 @@ function fxOnInput(e){
     if (el.dataset.f === "d.nombre"){ const b = document.querySelector(".fx-bar b"); if (b) b.textContent = el.value || "Nueva ficha"; }
   } else if (el.dataset.fc){ const arr = (fxGet(f, el.dataset.fc) || []).filter(x => x !== el.value); if (el.checked) arr.push(el.value); fxSet(f, el.dataset.fc, arr); fxSave(); }
   clearTimeout(fxSt.live); const k = el.dataset.f || el.dataset.fc || "";
-  fxSt.live = setTimeout(() => { if (/^d\.(dx|motivo|dloc|edad|mec|enf|evol)$/.test(k) && !(el.closest && el.closest("#fxG"))) fxGuideRefresh(); else kxCifRefresh(); }, 500);
+  fxSt.live = setTimeout(() => { if (/^d\.(dx|motivo|dloc|edad|mec|enf|evol|agg)$/.test(k) && !(el.closest && el.closest("#fxG"))) fxGuideRefresh(); else kxCifRefresh(); }, 500);
 }
 const FX_CONTRA = [[/marcapaso|desfibrilador/, "Marcapasos/desfibrilador: NO usar TENS ni NMES.", ["TENS","NMES"]], [/embaraz/, "Embarazo: no aplicar electroterapia en abdomen ni zona lumbopélvica.", []],
   [/anticoagul|sintrom|acenocumarol|warfarin|rivaroxaban|apixaban|dabigatran/, "Anticoagulantes: evitar masaje profundo y vigilar hematomas.", ["Masoterapia"]],
@@ -2413,7 +2639,7 @@ function fxPrint(){
   const R = $("fxR") ? $("fxR").innerText : "";
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha clínica · ${esc(d.nombre || "")}</title><style>body{font:13px/1.45 Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;border-bottom:2px solid #028CDB;margin:18px 0 6px;padding-bottom:3px}table{border-collapse:collapse;width:100%;margin:4px 0}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f2f5f8;width:32%}pre{white-space:pre-wrap;font:inherit}</style></head><body>
     <h1>KL Kinesiología · Ficha clínica</h1><p>${esc(new Date().toLocaleDateString("es-CL"))}</p>
-    <h2>Datos personales y anamnesis</h2><table>${row("Nombre", d.nombre)}${row("Edad", d.edad)}${row("Sexo", d.sexo)}${row("Ocupación", d.ocup)}${row("Enfermedades de base / alergias", d.enf)}${row("Fármacos", d.farm)}${row("Cirugías", d.cir)}${row("Lesiones anteriores", d.lesant)}${row("Deportes", d.dep)}${row("Hábitos", d.hab)}${row("Vivienda", d.viv)}${row("Vive con", d.vive)}${row("Traslado", d.trans)}${row("Motivo de consulta", d.motivo)}${row("Mecanismo", d.mec)}${row("Diagnóstico médico", d.dx)}${row("Fecha lesión/operación", d.fecha)}${row("Lado afectado", d.lado)}${row("Limitaciones AVD", d.avd)}${row("Participación", d.part)}${row("Redes de apoyo", d.redes)}${row("Objetivo", d.obj)}${row("Actividades limitadas", d.acts)}${row("Participación restringida", d.parts)}${row("Tiempo de evolución", d.evol)}${row("Nivel de actividad previo", d.actprev)}${row("Miedo al movimiento", d.miedo)}${row("Motivación", d.motiv)}${row("Ánimo / estrés", d.animo)}${row("Expectativas", d.expect)}${row("Escaleras en casa", d.esc)}${row("Exigencia laboral", d.trabdem)}${row("Ayudas técnicas", d.ayudas)}${row("Facilitadores", d.fac)}${row("Barreras", d.bar)}</table>
+    <h2>Datos personales y anamnesis</h2><table>${row("Nombre", d.nombre)}${row("Edad", d.edad)}${row("Sexo", d.sexo)}${row("Ocupación", d.ocup)}${row("Enfermedades de base / alergias", d.enf)}${row("Fármacos", d.farm)}${row("Cirugías", d.cir)}${row("Lesiones anteriores", d.lesant)}${row("Deportes", d.dep)}${row("Hábitos", d.hab)}${row("Vivienda", d.viv)}${row("Vive con", d.vive)}${row("Traslado", d.trans)}${row("Motivo de consulta", d.motivo)}${row("Mecanismo", d.mec)}${row("Diagnóstico médico", d.dx)}${row("Fecha lesión/operación", d.fecha)}${row("Lado afectado", d.lado)}${row("Limitaciones AVD", d.avd)}${row("Participación", d.part)}${row("Redes de apoyo", d.redes)}${row("Objetivo", d.obj)}${row("Actividades limitadas", d.acts)}${row("Participación restringida", d.parts)}${row("Tiempo de evolución", d.evol)}${row("Nivel de actividad previo", d.actprev)}${row("Miedo al movimiento", d.miedo)}${row("Motivación", d.motiv)}${row("Ánimo / estrés", d.animo)}${row("Expectativas", d.expect)}${row("Escaleras en casa", d.esc)}${row("Exigencia laboral", d.trabdem)}${row("Ayudas técnicas", d.ayudas)}${row("Facilitadores", d.fac)}${row("Barreras", d.bar)}${row("Comorbilidades", d.com)}${row("Tipo de dolor", d.pmech)}${row("Lo empeora", d.agg)}${row("Lo alivia", d.rel)}${row("Tratamientos previos", d.prev)}${row("Le ayudó", d.prevok)}${row("Objetivos", d.goals)}${row("Implementos en casa", d.home)}${row("Tiempo para ejercicios", [d.tdias ? d.tdias + " días/semana" : "", d.tmin ? d.tmin + " min" : ""].filter(Boolean).join(" · "))}</table>
     <h2>Diagnóstico kinesiológico (CIF)</h2><p>${esc(kxCif(f, true).t)}</p>
     <h2>Dolor</h2><table>${row("Localización", d.dloc)}${row("Irradiación", [d.dirr, d.dirrw].filter(Boolean).join(" · "))}${row("Tipo", d.dtipo)}${row("ENA actual / máx / mín", [d.ena_a, d.ena_max, d.ena_min].map(x => x || "–").join(" / "))}${row("Mañana / noche", d.dmn)}${row("Gatillan", d.dgat)}${row("Calman", d.dcalm)}</table>
     <h2>Inspección, postura y palpación</h2><table>${row("Postura general", d.insp_post)}${row("Heridas/cicatrices", d.insp_her)}${row("Hinchazón", d.insp_hin)}${row("Color de piel", d.insp_col)}${FPOS.map(([k, l]) => f.pos[k] && (f.pos[k].v || f.pos[k].o) ? row(l, [f.pos[k].v, f.pos[k].o].filter(Boolean).join(" · ")) : "").join("")}${row("Zona dolorosa", d.palp_zona)}${row("Punto gatillo", d.palp_pg)}${row("Punto tender", d.palp_tender)}${row("Temperatura", d.palp_temp)}${row("Edema", d.palp_edema)}</table>
@@ -2837,6 +3063,9 @@ function kxCif(f, withExam){
   const fun = [];
   const tipo = (d.dtipo || []).length ? " de tipo " + d.dtipo.join(" y ").toLowerCase() : "";
   if (d.dloc || d.ena_a){ const p = `dolor${tipo}${d.dloc ? " en " + d.dloc.replace(/\.$/, "") : ""}${d.ena_a ? ` (ENA ${d.ena_a}/10${d.ena_max ? `, máxima ${d.ena_max}/10` : ""})` : ""}`; fun.push(p); add("Funciones corporales", p, rk ? KX_PAIN[rk] : "b280"); } else miss.push("dolor (localización y ENA)");
+  const CL = kxClin(f);
+  if (CL.pain){ const p = `predominio de dolor ${CL.pain.label.toLowerCase()}`; fun.push(p); add("Funciones corporales", "Tipo de dolor: " + CL.pain.label, "b280"); }
+  if (CL.irr) add("Funciones corporales", "Irritabilidad " + CL.irr.lvl, "");
   if (/^s/i.test(d.dirr || "")){ const p = `dolor irradiado${d.dirrw ? " hacia " + d.dirrw : ""}`; fun.push(p); add("Funciones corporales", p, "b2804"); }
   if ((d.dtipo || []).some(x => /electr|quem/i.test(x)) || ["cue_bra","mun_noc","codo_hor","tob_que","cad_que","col_pie"].some(k => f.q[k] === "s")){ fun.push("alteración sensitiva (parestesias)"); add("Funciones corporales", "Parestesias / alteración sensitiva", "b265"); }
   if (/despierta|noche/.test(norm(d.dmn || ""))){ fun.push("alteración del sueño por dolor"); add("Funciones corporales", "Sueño interrumpido por dolor", "b134"); }
@@ -2887,6 +3116,8 @@ function kxCif(f, withExam){
   if (d.motiv) per.push(`motivación ${d.motiv.toLowerCase()}`);
   if (d.miedo && !/^no/i.test(d.miedo)) per.push(`${d.miedo.toLowerCase()} miedo al movimiento`); else if (!d.miedo) miss.push("miedo al movimiento / creencias");
   if (d.animo && !/^bien/i.test(d.animo)) per.push(d.animo.toLowerCase());
+  if (CL.yel){ const it = KC_YEL.filter(([k, , ty]) => ty === "y" && (f.yn || {})[k] === "s").map(x => x[1].charAt(0).toLowerCase() + x[1].slice(1));
+    if (CL.yel.risk !== "bajo") per.push(`banderas amarillas con riesgo psicosocial ${CL.yel.risk}`); it.forEach(x => add("Factores personales", x, "")); }
   if (d.expect) per.push(`expectativa: ${d.expect.replace(/\.$/, "")}`);
   if (/fuma|tabaco|cigarr/.test(norm(d.hab || "")) && !/no fuma/.test(norm(d.hab || ""))) per.push("tabaquismo");
   per.forEach(p => add("Factores personales", p, ""));
@@ -2901,6 +3132,12 @@ function kxCif(f, withExam){
   if (/alta/i.test(d.trabdem || "")){ bar.push("trabajo con alta exigencia física"); add("Barrera", "Exigencia física laboral alta", "e590"); }
   if (kxYes(d.farm)){ fac.push("tratamiento farmacológico"); add("Facilitador", "Fármacos: " + d.farm, "e1101"); }
   if (d.trans) add(/(micro|metro|bus|transporte publico|locomoc)/.test(norm(d.trans)) && ["cad","rod","tob","col"].includes(rk) ? "Barrera" : "Facilitador", "Traslado: " + d.trans, "e540");
+  if ((d.home || []).length){ fac.push(`cuenta en casa con ${kxList(d.home.map(x => x.toLowerCase()))}`); add("Facilitador", "Implementos en casa: " + d.home.join(", "), "e1401"); }
+  if (d.tdias){ fac.push(`disponibilidad de ${d.tdias} ${d.tdias === "1" ? "día" : "días"} por semana para ejercitarse`); add("Facilitador", "Tiempo para ejercicios: " + d.tdias + " días" + (d.tmin ? " × " + d.tmin + " min" : ""), ""); }
+  const yy = f.yn || {};
+  if (yy.y_sobre === "s"){ bar.push("entorno que sobreprotege o refuerza el reposo"); add("Barrera", "Entorno sobreprotector", "e410"); }
+  if (yy.b_estres === "s" || yy.b_jefe === "s"){ bar.push("estrés o poco apoyo en el trabajo"); add("Barrera", "Ambiente laboral (bandera azul)", "e330"); }
+  if (yy.n_lic === "s" || yy.n_jui === "s"){ bar.push("licencia médica prolongada o compensación pendiente"); add("Barrera", "Sistema de licencias/seguros (bandera negra)", "e570"); }
   if (d.fac){ fac.push(d.fac.replace(/\.$/, "")); add("Facilitador", d.fac, ""); }
   if (d.bar){ bar.push(d.bar.replace(/\.$/, "")); add("Barrera", d.bar, ""); }
   fac.push("acceso a atención kinesiológica"); add("Facilitador", "Profesionales de la salud (kinesiología)", "e355");
@@ -2909,7 +3146,9 @@ function kxCif(f, withExam){
   const evol = d.evol ? `, ${d.evol.replace(/ \(.*\)/, "").toLowerCase()} de evolución` : d.fecha ? `, desde ${d.fecha}` : "";
   const dx = d.dx ? `, con diagnóstico médico de ${d.dx.replace(/\.$/, "")}` : K.ranked[0] && rk ? `, sin diagnóstico médico (hipótesis kinesiológica: ${kxShort(K.ranked[0].l.n).toLowerCase()})` : "";
   if (!d.dx && !d.motivo) miss.push("diagnóstico médico o motivo de consulta");
-  let t = `${usu}${d.edad ? ` de ${d.edad} años` : ""}${d.ocup ? `, ${d.ocup.replace(/\.$/, "")}` : ""}${dx}${evol}, que presenta`;
+  const com = (d.com || []).filter(x => x !== "Fuma");
+  com.forEach(x => add("Condición de salud", x, ""));
+  let t = `${usu}${d.edad ? ` de ${d.edad} años` : ""}${d.ocup ? `, ${d.ocup.replace(/\.$/, "")}` : ""}${dx}${evol}${com.length ? `, con antecedentes de ${kxList(com.map(x => x.toLowerCase()))}` : ""}, que presenta`;
   const sf = [];
   if (str.length) sf.push(`a nivel de estructura corporal ${str.join(", ")}`);
   if (fun.length) sf.push(`a nivel de funciones corporales ${kxList(fun)}${riTxt}`);
@@ -2925,12 +3164,12 @@ function kxCif(f, withExam){
 const kxList = a => a.length <= 1 ? (a[0] || "") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
 function kxCifHtml(f, withExam, compact){
   const X = kxCif(f, withExam);
-  const doms = ["Estructura corporal","Funciones corporales","Actividad","Participación","Factores personales","Facilitador","Barrera"];
+  const doms = ["Condición de salud","Estructura corporal","Funciones corporales","Actividad","Participación","Factores personales","Facilitador","Barrera"];
   return `<div class="kx-cif"><p class="kx-cif-t">${esc(X.t)}</p>
     ${X.miss.length && !compact ? `<p class="kx-miss"><b>Para completar el diagnóstico falta:</b> ${X.miss.map(m => `<span>${esc(m)}</span>`).join("")}</p>` : ""}
     <details class="fx-help"><summary>Ver por dominios de la CIF (${X.codes.length})</summary><table class="fx-t kx-codes"><tr><th>Dominio</th><th>Hallazgo</th><th>Código</th></tr>${doms.map(dm => X.codes.filter(c => c[0] === dm).map(c => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join("")).join("")}</table></details></div>`;
 }
-function kxCifRefresh(){ const b = $("fxCif"); if (!b || !fxSt.f) return; const has = FROM.some(r => fxSt.f.segs.includes(r[1]) && fxSt.f.rom[r[0]] && Object.values(fxSt.f.rom[r[0]]).some(Boolean)) || Object.keys(fxSt.f.mmt || {}).length;
+function kxCifRefresh(){ kxClinRefresh(); const b = $("fxCif"); if (!b || !fxSt.f) return; const has = FROM.some(r => fxSt.f.segs.includes(r[1]) && fxSt.f.rom[r[0]] && Object.values(fxSt.f.rom[r[0]]).some(Boolean)) || Object.keys(fxSt.f.mmt || {}).length;
   b.innerHTML = `<p class="muted">${has ? "Incluye los hallazgos del examen físico." : "Provisional, con la anamnesis. Se completa automáticamente al registrar el examen físico."}</p>` + kxCifHtml(fxSt.f, true); }
 // ---------- anamnesis ampliada: actividades, participación y contexto ----------
 function kxCtxHtml(){
@@ -2950,12 +3189,12 @@ function kxCtxHtml(){
       <label class="fx-f"><span>Escaleras en su casa</span>${fSel("d.esc", ["","No","Sí, con baranda o ascensor","Sí, sin baranda / sin ascensor"])}</label>
       <label class="fx-f"><span>Exigencia física del trabajo</span>${fSel("d.trabdem", ["","Baja (oficina)","Moderada","Alta (carga, de pie)","No trabaja"])}</label>
       <label class="fx-f"><span>Acceso a implementos o gimnasio</span>${fSel("d.gym", ["","Sí","No"])}</label>
-      ${fIn("d.ayudas","Ayudas técnicas","Ej.: muletas, bastón, órtesis")}${fIn("d.fac","Otros facilitadores")}${fIn("d.bar","Otras barreras")}</div>`;
+      ${fIn("d.ayudas","Ayudas técnicas","Ej.: muletas, bastón, órtesis")}${fIn("d.fac","Otros facilitadores")}${fIn("d.bar","Otras barreras")}</div>${kxPlanCtxHtml()}`;
 }
 // ---------- tratamiento (ficha y página de la persona) ----------
 function kxTreatData(f){
   const K = kxAnalyze(f);
-  let text = fxText(f, true);
+  let text = fxText(f, true) + " " + kxClinText(f);
   if (/algo|mucho/i.test(f.d.miedo || "")) text += " Miedo al movimiento.";
   if (/despierta|noche/i.test(f.d.dmn || "") || /duerme mal/i.test(f.d.animo || "")) text += " Dolor nocturno que despierta; duerme mal.";
   if (/fuma|tabaco|cigarr/i.test(f.d.hab || "") && !/no fuma/i.test(f.d.hab || "")) text += " Fuma.";
@@ -2963,21 +3202,21 @@ function kxTreatData(f){
   let best = null; LES.forEach(l => { if (K.rk && EV_LREG[l.r] !== K.rk) return; if (EV_POST.test(l.id) && !K.surg) return; let s = 0; (EV_LES[l.id] || []).forEach(id => { if (f.sp[id] === "+") s += 3; if (f.sp[id] === "−" && EVT[id] && EVT[id].u === "D") s -= 2; }); if (K.dxL && l.id === K.dxL.id) s += 0.5; if (s > 0 && (!best || s > best.s)) best = {l, s}; });
   if (best && K.dxL && best.l.id !== K.dxL.id && best.s < 3.5) best = null;
   const les = best ? best.l : K.dxL || null;
-  const bg = norm([f.d.enf, f.d.farm, f.d.cir, f.d.hab].join(" ")).replace(/\bno (fuma|bebe|toma)\w*/g, "");
+  const bg = norm([f.d.enf, f.d.farm, f.d.cir, f.d.hab, ...(f.d.com || [])].join(" ")).replace(/\bno (fuma|bebe|toma)\w*/g, "");
   const contra = FX_CONTRA.filter(([rx]) => rx.test(bg));
   const F = fxFindings(f);
   const riC = K.ri.filter(x => x.st === "c");
-  const summary = `<section class="cif-card"><h3>Diagnóstico kinesiológico (CIF)</h3>${kxCifHtml(f, true, true)}</section>
+  const summary = `<section class="cif-card"><h3>Diagnóstico kinesiológico (CIF)</h3>${kxCifHtml(f, true, true)}</section>${kxKeysHtml(f)}
     <section class="cif-card"><h3>Resumen de hallazgos</h3>${F.hum.length || f.d.dloc || riC.length ? `<ul>${f.d.dloc ? `<li>Dolor: ${esc(f.d.dloc)}${f.d.ena_a ? ` · ENA ${esc(f.d.ena_a)}/10` : ""}</li>` : ""}${F.hum.map(h => `<li>${esc(h)}</li>`).join("")}${riC.map(x => `<li>Origen/compensación en ${esc(FSEG[x.seg].toLowerCase())}: ${esc(x.h)} (confirmado)</li>`).join("")}</ul>` : "<p class='muted'>Aún no hay hallazgos alterados en el examen físico.</p>"}
     ${les ? `<p><b>${best ? "Lesión más compatible con los tests positivos" : "Diagnóstico médico"}:</b> ${esc(les.n)}</p>` : ""}${contra.length ? `<p><b>Antecedentes a considerar:</b></p><ul>${contra.map(c => `<li>${esc(c[1])}</li>`).join("")}</ul>` : ""}
     ${riC.length ? `<p class="muted">El tratamiento incluye el segmento de origen o compensación confirmado, no solo la zona del dolor.</p>` : ""}</section>`;
-  return {text, les, contra, summary};
+  return {text, les, contra, summary, home:kxClin(f).home};
 }
 function fxTreat(scroll){
   const f = fxSt.f; if (!f.segs.length){ const sg = fxSegsSuggest(f); f.segs = sg.main; }
   f.treated = true; fxSave();
   const T = kxTreatData(f);
-  cifRun(scroll, {text:T.text, target:"fxR", les:T.les, summary:T.summary, contra:T.contra, who:f.d.nombre || ""});
+  cifRun(scroll, {text:T.text, target:"fxR", les:T.les, summary:T.summary, contra:T.contra, who:f.d.nombre || "", home:T.home});
 }
 // ---------- personas: página con Evaluación y Tratamiento ----------
 const perSt = {tab:"ev", fx:null, edit:false};
@@ -3016,6 +3255,7 @@ function renderPerson(){
       B.innerHTML = `
       ${F.length > 1 ? `<div class="rchips per-fx">${F.map(x => `<button class="rchip${x.id === cur.id ? " on" : ""}" data-pfx="${esc(x.id)}">${esc(new Date(x.f.created || x.upd).toLocaleDateString("es-CL"))}</button>`).join("")}</div>` : ""}
       <section class="cif-card"><h3>Diagnóstico kinesiológico (CIF)</h3>${kxCifHtml(f, true)}</section>
+      ${kxKeysHtml(f)}
       <section class="cif-card"><div class="per-sh"><h3>Anamnesis</h3>${canWrite ? `<button class="b1 sm" id="perEdit">✏️ Editar anamnesis</button>` : ""}</div><table class="fx-t per-t">${row("Edad / sexo", [d.edad ? d.edad + " años" : "", d.sexo].filter(Boolean).join(" · "))}${row("Ocupación", d.ocup)}${row("Motivo de consulta", d.motivo)}${row("Mecanismo", d.mec)}${row("Diagnóstico médico", d.dx + (K.dxL ? " → " + K.dxL.n : ""))}${row("Fecha / evolución", [d.fecha, d.evol].filter(Boolean).join(" · "))}${row("Lado", d.lado)}
         ${row("Dolor", [d.dloc, d.ena_a ? "ENA " + d.ena_a + "/10" : "", (d.dtipo || []).join(", ").toLowerCase(), d.dgat ? "aumenta al " + d.dgat : ""].filter(Boolean).join(" · "))}${row("Actividades limitadas", [...d.acts, d.avd].filter(Boolean))}${row("Participación", [...d.parts, d.part].filter(Boolean))}${row("Antecedentes", [d.enf, d.farm, d.cir, d.lesant].filter(Boolean).join(" · "))}${row("Objetivo", d.obj)}</table></section>
       <section class="cif-card"><h3>Examen físico</h3>${Fd.hum.length || pos.length || neg.length || K.ri.some(x => x.st) ? `<ul>${Fd.hum.filter(h => !/^Test positivo/.test(h)).map(h => `<li>${esc(h)}</li>`).join("")}</ul>${pos.length ? `<p><b>Tests positivos:</b> ${esc(pos.join(", "))}</p>` : ""}${neg.length ? `<p><b>Tests negativos:</b> ${esc(neg.join(", "))}</p>` : ""}
@@ -3037,7 +3277,7 @@ function renderPerson(){
     if ($("perDay")) $("perDay").addEventListener("click", () => addDay(key));
     if (cur){ const f = JSON.parse(JSON.stringify(cur.f)); ["d","rom","mmt","fun","sp","pos","q","ri"].forEach(k => f[k] = f[k] || {}); f.segs = f.segs && f.segs.length ? f.segs : (kxAnalyze(f).rk ? [kxAnalyze(f).rk] : []);
       const T = kxTreatData(f);
-      cifRun(false, {text:T.text, target:"perR", les:T.les, contra:T.contra, who:key === NOWHO ? "" : key, summary:`<section class="cif-card"><h3>Tratamiento sugerido</h3><p class="muted">Según la ficha del ${esc(new Date(cur.f.created || cur.upd).toLocaleDateString("es-CL"))}${T.les ? " · " + esc(T.les.n) : ""}. Marca los ejercicios y agrégalos a un día existente o crea uno nuevo.</p></section>`}); }
+      cifRun(false, {text:T.text, target:"perR", les:T.les, contra:T.contra, home:T.home, who:key === NOWHO ? "" : key, summary:kxKeysHtml(f) + `<section class="cif-card"><h3>Tratamiento sugerido</h3><p class="muted">Según la ficha del ${esc(new Date(cur.f.created || cur.upd).toLocaleDateString("es-CL"))}${T.les ? " · " + esc(T.les.n) : ""}. Marca los ejercicios y agrégalos a un día existente o crea uno nuevo.</p></section>`}); }
   }
 }
 
@@ -3051,7 +3291,8 @@ function kxAnamHtml(){
       <div class="fx-f"><span>Cómo es</span><div class="fx-obs">${["Punzante","Quemante","Eléctrico","Tirón","Presión"].map(x => `<label><input type="checkbox" data-fc="d.dtipo" value="${x}"${(d.dtipo || []).includes(x) ? " checked" : ""}> ${x}</label>`).join("")}</div></div>
       ${fIn("d.ena_a","ENA actual","0–10","number")}${fIn("d.ena_max","ENA máxima","0–10","number")}${fIn("d.ena_min","ENA mínima","0–10","number")}<label class="fx-f"><span>Mañana / noche</span>${fSel("d.dmn", ["","Peor en la mañana","Peor en la noche","Igual","Despierta de noche por dolor"])}</label>
       ${fIn("d.dgat","Actividades que gatillan el dolor","","ta")}${fIn("d.dcalm","Actividades que calman el dolor","","ta")}</div>
-    ${kxCtxHtml()}`;
+    <h3 class="kx-sub">Preguntas clínicas</h3>${kxChecksHtml()}
+    <h3 class="kx-sub">Actividades, participación y contexto</h3>${kxCtxHtml()}`;
 }
 function kxEditRender(B, cur){
   if (fxSt.id !== cur.id || !fxSt.f){ fxSt.id = cur.id; fxSt.f = JSON.parse(JSON.stringify(cur.f)); ["d","rom","mmt","fun","sp","pos","q","ri"].forEach(k => fxSt.f[k] = fxSt.f[k] || {}); fxSt.f.segs = fxSt.f.segs || []; }
@@ -3186,7 +3427,7 @@ function cifRun(scroll, o){
   const sup = r => r && refN[r] ? `<sup class="ref">[${refN[r]}]</sup>` : "";
   const exCard = id => { const x = findEx(id); if (!x) return "";
     const th = x.main ? `<img src="${esc(thumbOf(x.main))}" alt="" loading="lazy">` : bodyMapLite(x.mp, x.ms, zvb(x));
-    return `<div class="cif-ex"><input type="checkbox" checked data-x="${esc(id)}" aria-label="Incluir en la rutina"><button class="cx" data-open="${esc(id)}"><span class="th">${th}</span><span><b>${esc(x.n)}</b><small>${esc(x.t)} · ${esc(x.im.slice(0,2).join(", "))}</small></span></button></div>`; };
+    return `<div class="cif-ex"><input type="checkbox" checked data-x="${esc(id)}" aria-label="Incluir en la rutina"><button class="cx" data-open="${esc(id)}"><span class="th">${th}</span><span><b>${esc(x.n)}</b><small>${o.home && o.home.any && kxHomeOk(x, o.home.set) ? `<span class="homeb" title="Puede hacerlo en casa">🏠</span> ` : ""}${esc(x.t)} · ${esc(x.im.slice(0,2).join(", "))}</small></span></button></div>`; };
   // lo que entendí
   const chips = [];
   if (c.age || c.sex) chips.push([c.sex ? (c.sex === "femenina" ? "Mujer" : "Hombre") : "", c.age ? c.age + " años" : ""].filter(Boolean).join(", "));
@@ -3225,7 +3466,7 @@ function cifRun(scroll, o){
   <section class="cif-card"><h3>${nE + 1}. Ejercicios recomendados <small>(${nSel})</small></h3>
     <p class="muted">Cada grupo responde a lo que encontraste. Marca o desmarca y toca uno para ver cómo se hace; van de menor a mayor exigencia.</p>
     ${G.map(g => `<div class="cif-g"><h4>${esc(g.title)}</h4><p class="why">${esc(g.why)}${g.kind === "gait" && /Trendelenburg/.test(g.title) ? sup("gmed") : ""}</p><p class="dose">📋 ${esc(g.dose)}${g.kind === "str" ? sup("acsm") : ""}</p><div class="cif-exs">${g.ex.map(exCard).join("")}</div></div>`).join("") || "<p>Agrega deficiencias (debilidad, poco rango, marcha, equilibrio…) para recomendar ejercicios.</p>"}
-    ${G.length && canWrite ? `<div class="row-btns"><button class="b1" id="cifRoutine">➕ Crear rutina con los ejercicios marcados</button></div>` : ""}
+    ${G.length && canWrite ? `<div class="row-btns"><button class="b1" id="cifRoutine">➕ Crear rutina con los ejercicios marcados</button>${o.home && o.home.any ? `<button class="b2" id="cifHome">🏠 Crear rutina para la casa (${o.home.n} ejercicios)</button>` : ""}</div>${o.home && o.home.any ? `<p class="muted">🏠 = se puede hacer en casa con lo que tiene.</p>` : ""}` : ""}
   </section>
   <section class="cif-card"><h3>${nE + 2}. Agentes físicos y terapia manual</h3>
     ${A.map(a => `<div class="ag"><div class="ag-h"><b>${esc(a.n)}</b><span class="verd ${VERD(a.v)}">${esc(a.v)}</span></div>
@@ -3239,6 +3480,7 @@ function cifRun(scroll, o){
   R.querySelectorAll("[data-les]").forEach(b => b.addEventListener("click", () => { lesSt.ph = 0; go("les:" + b.dataset.les); }));
   R.querySelectorAll("input[data-x]").forEach(i => i.addEventListener("change", () => { if (i.checked) cifSt.off.delete(i.dataset.x); else cifSt.off.add(i.dataset.x); }));
   if ($("cifRoutine")) $("cifRoutine").addEventListener("click", cifToRoutine);
+  if ($("cifHome")) $("cifHome").addEventListener("click", () => kxHomeRoutine(o.home));
   if (scroll) R.scrollIntoView({behavior:"smooth", block:"start"});
 }
 function evRenderLes(){
