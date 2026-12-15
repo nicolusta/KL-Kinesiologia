@@ -619,6 +619,35 @@ html.vm .ic{width:44px;height:34px}
   main{padding:0}
   .item,.r-head{break-inside:avoid;border-color:#bbb}
 }
+
+.kx-step{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:8px}.kx-step:first-child{border-top:0}
+.kx-step>h4{margin:0 0 4px;font-size:16px}
+.kq-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.kq{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px}
+.kq>span:first-child{flex:1}.kq.red{border-color:#e7b4b4}
+.kq-b{display:flex;gap:4px;flex:none}
+.kq-b button{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;min-width:44px}
+.kq-b button.on.s{background:var(--accent);color:#fff;border-color:var(--accent)}.kq-b button.on.n{background:var(--chip);border-color:var(--muted);font-weight:700}
+.ri{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--surface)}
+.ri.ri-sos{border-left-color:#E8A317}.ri.ri-ok{border-left-color:#1E8E3E;background:color-mix(in srgb,#1E8E3E 6%,var(--surface))}.ri.ri-no{opacity:.65}
+.ri-h{display:flex;gap:8px;align-items:baseline;justify-content:space-between}.ri-st{font-size:12px;font-weight:700;color:var(--muted)}
+.ri .why{font-size:13px;color:var(--muted);margin:4px 0 8px}.ri p{margin:6px 0}
+.kx-dx{border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:14px;background:var(--accent-soft)}.kx-dx.warn{background:color-mix(in srgb,#E8A317 15%,var(--surface))}
+.kx-sel{display:block;margin-top:6px;font-size:13px}.kx-sel select{max-width:100%;margin-left:4px}
+.kx-main{border-color:var(--accent)!important}.kx-hint{background:var(--accent-soft);border-radius:10px;padding:8px 12px;font-size:14px}
+.kx-cif-t{font-size:15px;line-height:1.55;background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin:6px 0}
+.kx-miss{font-size:13px}.kx-miss span{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0}
+.kx-codes td:last-child{font-family:ui-monospace,monospace;white-space:nowrap}
+.kx-chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px}
+.person.cur{background:var(--accent-soft)}
+.per-ini{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--brand-ink);font-size:16px;margin-right:10px;vertical-align:middle}
+.per-t th{width:30%}.per-fx{margin:0 0 10px}
+.per-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.per-day{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:12px;padding:12px;cursor:pointer}
+.per-day:hover{border-color:var(--accent)}.per-day small{color:var(--muted)}
+.per-ths{display:flex;gap:4px}.per-ths .th{width:44px;height:44px;border-radius:8px;overflow:hidden;background:#fff;display:grid;place-items:center;border:1px solid var(--line)}.per-ths img,.per-ths svg{width:100%;height:100%;object-fit:contain}
+.r-perb{font-size:13px;vertical-align:middle;margin-left:8px}
+@media (max-width:640px){.kq{flex-direction:column;align-items:stretch}.kq-b{justify-content:flex-end}.r-perb{display:block;margin:6px 0 0}}
 </style>
 </head>
 <body>
@@ -647,7 +676,7 @@ html.vm .ic{width:44px;height:34px}
     <div id="rlist"></div>
     <button class="newr" id="newP" hidden>+ Nueva persona</button>
     <div class="acct" id="acct" hidden></div>
-    <p class="ver-tag">Versión 17: ficha clínica e imágenes en técnicas de evaluación</p>
+    <p class="ver-tag">Versión 18: razonamiento kinesiológico, diagnóstico CIF y fichas en Personas</p>
     <div class="vista"><p>Ver la página en versión</p><div class="seg" id="seg" role="group" aria-label="Versión"><button data-v="auto">Automática</button><button data-v="m">Celular</button><button data-v="d">Computador</button></div></div>
   </aside>
   <main id="main"></main>
@@ -936,6 +965,7 @@ function rSort(a,b){ return (a.day||999) - (b.day||999) || a.name.localeCompare(
 function people(){
   const g = {};
   routineList().forEach(r => { const k = r.who || NOWHO; (g[k] = g[k] || []).push(r); });
+  fxList().forEach(x => { const n = str(x.f.d.nombre || "", 80).trim(); if (n && !Object.keys(g).some(k => norm(k) === norm(n))) g[n] = []; });
   Object.values(g).forEach(l => l.sort(rSort));
   return g;
 }
@@ -959,7 +989,7 @@ function renderSide(){
   $("rlist").innerHTML = keys.map(k => {
     const open = openWho === k || (q && keys.length === 1) || (!openWho && cur === k);
     const l = g[k];
-    return `<button class="person" data-who="${esc(k)}" aria-expanded="${!!open}"><span class="ini">${esc(initials(k))}</span><span>${esc(k)}</span><span class="cnt">${l.length} ${l.length===1?"día":"días"}</span><span class="chev">▶</span></button>` +
+    return `<button class="person${view === "per:" + k ? " cur" : ""}" data-who="${esc(k)}" aria-expanded="${!!open}"><span class="ini">${esc(initials(k))}</span><span>${esc(k)}</span><span class="cnt">${l.length ? `${l.length} ${l.length===1?"día":"días"}` : "ficha"}</span><span class="chev">▶</span></button>` +
       (open ? `<div class="days">${l.map(r => `<button class="nav" data-r="${esc(r.id)}" aria-current="${view===r.id}"><span><b>${esc(rLabel(r))}</b>${r.day && r.name ? `<span class="sub">${esc(r.name)}</span>` : `<span class="sub">${r.items.length} ${r.items.length===1?"ejercicio":"ejercicios"}</span>`}</span></button>`).join("")}${canWrite ? `<button class="addday" data-addday="${esc(k)}">+ Agregar día</button>` : ""}</div>` : "");
   }).join("");
 }
@@ -972,10 +1002,11 @@ $("navLib").addEventListener("click", () => { go("lib"); });
 $("homeLink").addEventListener("click", e => { e.preventDefault(); closeQ(); Object.assign(st,{q:"",zone:"",imp:"",mus:"",tipo:"",nivel:"",fav:false,kine:false}); $("q").value = ""; libBuilt = false; go("home"); });
 $("navLes").addEventListener("click", () => { go("les"); });
 $("navCif").addEventListener("click", () => { go("cif"); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-per]"); if (b){ openWho = b.dataset.per; perSt.fx = null; go("per:" + b.dataset.per); } });
 $("pSearch").addEventListener("input", e => { pq = e.target.value; renderSide(); });
 $("rlist").addEventListener("click", e => {
   const p = e.target.closest("[data-who]");
-  if (p){ const k = p.dataset.who; openWho = (p.getAttribute("aria-expanded") === "true") ? "__none__" : k; renderSide(); return; }
+  if (p){ const k = p.dataset.who; if (view === "per:" + k && p.getAttribute("aria-expanded") === "true"){ openWho = "__none__"; renderSide(); return; } openWho = k; if (view !== "per:" + k){ perSt.fx = null; go("per:" + k); } else renderSide(); return; }
   const a = e.target.closest("[data-addday]"); if (a) return addDay(a.dataset.addday);
   const b = e.target.closest("[data-r]"); if (b) go(b.dataset.r);
 });
@@ -1168,7 +1199,7 @@ function phaseToRoutine(l, i){
       const r = routines[rid]; if (!r) return;
       patchRoutine(rid, {items: (Array.isArray(r.items) ? r.items : []).concat(items)});
     }
-    d.close(); renderSide();
+    d.close(); renderSide(); if (String(view).startsWith("per:")) renderPerson();
     const rr = routineList().find(z => z.id === rid);
     toast(`Agregado a ${rr ? (rr.who || NOWHO) + " · " + rLabel(rr) : "la rutina"}`);
   });
@@ -1176,7 +1207,7 @@ function phaseToRoutine(l, i){
 }
 
 /* ---------- main render ---------- */
-function renderAll(){ renderSide(); if (view === "home"){ libBuilt = false; return renderHome(); } if (view === "cif"){ libBuilt = false; return renderCif(); } if (typeof view === "string" && view.startsWith("les")) { libBuilt = false; return renderLes(); } if (view === "lib" || !routines[view]){ view = view !== "lib" && !routines[view] ? "lib" : view; renderLib(); } else renderRoutine(); }
+function renderAll(){ renderSide(); if (view === "home"){ libBuilt = false; return renderHome(); } if (view === "cif"){ libBuilt = false; return renderCif(); } if (typeof view === "string" && view.startsWith("per:")) { libBuilt = false; return renderPerson(); } if (typeof view === "string" && view.startsWith("les")) { libBuilt = false; return renderLes(); } if (view === "lib" || !routines[view]){ view = view !== "lib" && !routines[view] ? "lib" : view; renderLib(); } else renderRoutine(); }
 
 let libBuilt = false;
 function buildLib(){
@@ -1537,7 +1568,7 @@ function cifParse(raw){
   const q = norm(c.dx || raw).replace(/[^a-z0-9 ]/g, " ").split(" ").filter(w => w.length > 3 && !/^(paciente|presenta|diagnostico|medico|anos|tiene|lado|derech|izquierd)/.test(w)).map(stem);
   let best = null;
   LES.forEach(l => { const h = norm(l.n + " " + l.alias); let s = 0; q.forEach(w => { if (h.includes(w)) s += w.length > 6 ? 2 : 1; }); if (/fractur/.test(t) !== /fractur/.test(h)) s -= 1; if (s > (best ? best.s : 1)) best = {l, s}; });
-  c.les = best && best.s >= 2 ? best.l : null;
+  c.les = (c.dx && kxDxText(c.dx, raw)) || (best && best.s >= 2 ? best.l : null);
   if (!c.dx){ const pop = raw.match(/(post ?operatori[oa]|pop)\s+(de |por )?([^,.;()]+)/i); c.dx = pop ? ("posoperatorio de " + pop[3].split(/\s(?:y |que |presenta|con )/i)[0].trim()) : (c.les ? c.les.n : ""); c.dxInf = !pop && !!c.les; }
   JOINTS.forEach(([j, rx]) => { if (rx.test(norm(c.dx))) c.joints.add(j); });
   if (c.les) c.joints.add(REG2J[c.les.r]);
@@ -2055,14 +2086,14 @@ const FPOS = [["hombro","Simetría de hombros"],["eias","Simetría de espinas il
 const FGRADES = ["","0","1","2","3","3+","4-","4","4+","5"];
 const gradeN = g => g === "" || g == null ? null : ({"3+":3.3,"4-":3.7,"4+":4.3}[g] ?? +g);
 const fxSt = {id:null, f:null, timer:null, list:""};
-const fxNew = () => ({d:{}, segs:[], rom:{}, mmt:{}, fun:{}, sp:{}, pos:{}, created:Date.now()});
+const fxNew = () => ({d:{}, segs:[], rom:{}, mmt:{}, fun:{}, sp:{}, pos:{}, q:{}, ri:{}, created:Date.now()});
 const fxGet = (o, p) => p.split(".").reduce((a, k) => a == null ? a : a[k], o);
 const fxSet = (o, p, v) => { const ks = p.split("."); let a = o; ks.slice(0, -1).forEach(k => { if (a[k] == null || typeof a[k] !== "object") a[k] = {}; a = a[k]; }); a[ks[ks.length - 1]] = v; };
 const fxSide = f => /izq/.test(norm(f.d.lado || "")) ? "I" : /der/.test(norm(f.d.lado || "")) ? "D" : "";
 function fxList(){ return Object.entries(edits).filter(([id, v]) => id.startsWith("ficha:") && v && !v.deleted && v.f).map(([id, v]) => ({id, f:v.f, upd:v.upd || 0})).sort((a, b) => b.upd - a.upd); }
 function fxSave(){
   clearTimeout(fxSt.timer); if ($("fxStat")) $("fxStat").textContent = "Guardando…";
-  fxSt.timer = setTimeout(async () => { const ok = await save(fxSt.id, {ficha:1, upd:Date.now(), f:fxSt.f}); if ($("fxStat")) $("fxStat").textContent = ok ? "✓ Guardado" : "⚠ No se guardó"; }, 900);
+  fxSt.timer = setTimeout(async () => { const ok = await save(fxSt.id, {ficha:1, upd:Date.now(), f:fxSt.f}); if (ok) renderSide(); if ($("fxStat")) $("fxStat").textContent = ok ? "✓ Guardado" : "⚠ No se guardó"; }, 900);
 }
 const fIn = (p, label, ph, type) => `<label class="fx-f"><span>${esc(label)}</span>${type === "ta" ? `<textarea data-f="${p}" rows="2" placeholder="${esc(ph || "")}">${esc(fxGet(fxSt.f, p) || "")}</textarea>` : `<input data-f="${p}" ${type ? `type="${type}"` : ""} placeholder="${esc(ph || "")}" value="${esc(fxGet(fxSt.f, p) ?? "")}">`}</label>`;
 const fSel = (p, opts, cls) => `<select data-f="${p}" class="${cls || ""}">${opts.map(o => `<option${String(fxGet(fxSt.f, p) ?? "") === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
@@ -2115,7 +2146,7 @@ function fxText(f, withExam){
   }
   return p.join(" ");
 }
-function fxSegsSuggest(f){
+function fxSegsSuggest_v17(f){
   const txt = fxText(f, false) + " " + (f.d.dloc || "");
   const E = evAnalyze(txt, cifParse(txt));
   const map = {cue:"cue", hom:"hom", codo:"codo", mun:"mun", col:"col", cad:"cad", rod:"rod", tob:"tob"};
@@ -2135,7 +2166,7 @@ function fxRenderList(){
   </section>`;
   $("fxQ").addEventListener("input", e => { fxSt.list = e.target.value; const p = e.target.selectionStart; fxRenderList(); const i = $("fxQ"); i.focus(); i.setSelectionRange(p, p); });
   if ($("fxNew")) $("fxNew").addEventListener("click", () => { fxSt.id = "ficha:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); fxSt.f = fxNew(); fxRenderEdit(); });
-  $("evBody").querySelectorAll("[data-fx]").forEach(b => b.addEventListener("click", () => { fxSt.id = b.dataset.fx; fxSt.f = JSON.parse(JSON.stringify(edits[b.dataset.fx].f)); ["d","rom","mmt","fun","sp","pos"].forEach(k => fxSt.f[k] = fxSt.f[k] || {}); fxSt.f.segs = fxSt.f.segs || []; fxRenderEdit(); }));
+  $("evBody").querySelectorAll("[data-fx]").forEach(b => b.addEventListener("click", () => { fxSt.id = b.dataset.fx; fxSt.f = JSON.parse(JSON.stringify(edits[b.dataset.fx].f)); ["d","rom","mmt","fun","sp","pos","q","ri"].forEach(k => fxSt.f[k] = fxSt.f[k] || {}); fxSt.f.segs = fxSt.f.segs || []; fxRenderEdit(); }));
 }
 function fxRenderEdit(keepScroll){
   const f = fxSt.f, d = f.d, y = window.scrollY;
@@ -2157,8 +2188,8 @@ function fxRenderEdit(keepScroll){
       <input data-f="fun.${t[0]}.n" value="${esc(v.n || "")}" placeholder="Observaciones (opcional)">${typeof evImgBtn === "function" ? evImgBtn("fun_" + t[0], own) : ""}</div></div>`; }).join("");
   const guide = fxGuideHtml();
   $("evBody").innerHTML = `
-  <div class="fx-bar"><button class="b2 sm" id="fxBack">← Fichas</button><b>${esc(d.nombre || "Nueva ficha")}</b><span id="fxStat" class="muted"></span><span class="sp"></span><button class="b2 sm" id="fxPrint">🖨️ Imprimir</button>${canWrite ? `<button class="clear" id="fxDel">Eliminar</button>` : ""}</div>
-  <nav class="fx-nav">${[["fx1","Datos"],["fx2","Anamnesis"],["fx3","Dolor"],["fx4","Guía del examen"],["fx5","Inspección"],["fx6","ROM"],["fx7","Fuerza"],["fx8","Funcionales"],["fx9","Tratamiento"]].map(([a, l]) => `<a href="#${a}">${l}</a>`).join("")}</nav>
+  <div class="fx-bar"><button class="b2 sm" id="fxBack">← Fichas</button><b>${esc(d.nombre || "Nueva ficha")}</b><span id="fxStat" class="muted"></span><span class="sp"></span><button class="b2 sm" id="fxPer">👤 Ver en Personas</button><button class="b2 sm" id="fxPrint">🖨️ Imprimir</button>${canWrite ? `<button class="clear" id="fxDel">Eliminar</button>` : ""}</div>
+  <nav class="fx-nav">${[["fx1","Datos"],["fx2","Anamnesis"],["fx3","Dolor"],["fx3c","Contexto"],["fxD","Diagnóstico CIF"],["fx4","Razonamiento"],["fx5","Inspección"],["fx6","ROM"],["fx7","Fuerza"],["fx8","Funcionales"],["fx9","Tratamiento"]].map(([a, l]) => `<a href="#${a}">${l}</a>`).join("")}</nav>
   ${sec("fx1", "Datos personales", `<div class="fx-grid">${fIn("d.nombre","Nombre")}${fIn("d.edad","Edad","","number")}<label class="fx-f"><span>Sexo</span>${fSel("d.sexo", ["","Femenina","Masculino","Otro"])}</label>${fIn("d.ocup","A qué se dedica / qué hace")}</div>`, true)}
   ${sec("fx2", "Anamnesis remota y próxima", `<h4>Anamnesis remota</h4><div class="fx-grid">${fIn("d.enf","Enfermedades de base / alergias","","ta")}${fIn("d.farm","Fármacos","","ta")}${fIn("d.cir","Antecedentes de cirugía","","ta")}${fIn("d.lesant","Lesiones anteriores","","ta")}${fIn("d.dep","Deportes (cada cuánto)")}${fIn("d.hab","Hábitos (fumar/alcohol/dormir/estrés)")}${fIn("d.viv","Casa o depto / pisos")}${fIn("d.vive","Con quién vive")}${fIn("d.trans","Método de traslado")}</div>
     <h4>Anamnesis próxima</h4><div class="fx-grid">${fIn("d.motivo","Motivo de consulta","Ej.: dolor en la rodilla derecha al bajar escaleras","ta")}${fIn("d.mec","Mecanismo de lesión","Ej.: torsión jugando fútbol","ta")}${fIn("d.dx","Diagnóstico médico")}${fIn("d.fecha","Fecha de la lesión y/u operación")}<label class="fx-f"><span>Lado afectado</span>${fSel("d.lado", ["","Derecho","Izquierdo","Bilateral"])}</label>${fIn("d.avd","Limitaciones en AVD","Ej.: subir escaleras, agacharse","ta")}${fIn("d.part","Restricción en su participación (trabajo, vida diaria, deporte)","","ta")}${fIn("d.redes","Redes de apoyo")}${fIn("d.obj","Objetivo de la terapia","","ta")}</div>`, true)}
@@ -2166,8 +2197,10 @@ function fxRenderEdit(keepScroll){
     <div class="fx-f"><span>Cómo es</span><div class="fx-obs">${["Punzante","Quemante","Eléctrico","Tirón","Presión"].map(x => `<label><input type="checkbox" data-fc="d.dtipo" value="${x}"${(d.dtipo || []).includes(x) ? " checked" : ""}> ${x}</label>`).join("")}</div></div>
     ${fIn("d.ena_a","ENA actual","0–10","number")}${fIn("d.ena_max","ENA máxima","0–10","number")}${fIn("d.ena_min","ENA mínima","0–10","number")}<label class="fx-f"><span>Mañana / noche</span>${fSel("d.dmn", ["","Peor en la mañana","Peor en la noche","Igual","Despierta de noche por dolor"])}</label>
     ${fIn("d.dgat","Actividades que gatillan el dolor","Ej.: subir escaleras, sentadilla, estar sentado mucho rato","ta")}${fIn("d.dcalm","Actividades que calman el dolor","","ta")}</div><div class="fx-ena">${fImg("ena")}</div>
-    <div class="row-btns"><button class="b1" id="fxGuide">🔎 Analizar y guiar el examen físico</button></div>`, true)}
-  ${sec("fx4", "Guía del examen físico", guide, true)}
+    <div class="row-btns"><button class="b1" id="fxGuide">🔎 Analizar: preguntas clave y examen físico</button></div>`, true)}
+  ${sec("fx3c", "Actividades, participación y contexto", `<p class="muted">Estos datos completan el diagnóstico kinesiológico según la CIF (actividad, participación y factores contextuales).</p>${kxCtxHtml()}`, true)}
+  ${sec("fxD", "Diagnóstico kinesiológico (CIF)", `<div id="fxCif"></div>`, true)}
+  ${sec("fx4", "Razonamiento clínico y guía del examen", `<div id="fxG">${guide}</div>`, true)}
   ${sec("fx5", "Inspección, postura y palpación", `<h4>Inspección</h4><div class="fx-grid">${fIn("d.insp_post","Postura general")}${fIn("d.insp_her","Heridas, cicatrices")}${fIn("d.insp_hin","Hinchazón o inflamación")}${fIn("d.insp_col","Color de piel (hematomas)")}</div>
     <h4>Evaluación postural visual (bípedo)</h4><table class="fx-t"><tr><th>Postura</th><th>Sí / No</th><th>Observaciones</th></tr>${FPOS.map(([k, l]) => `<tr><td>${esc(l)}</td><td>${fSel(`pos.${k}.v`, ["","Sí","No"])}</td><td><input data-f="pos.${k}.o" value="${esc((f.pos[k] || {}).o || "")}"></td></tr>`).join("")}</table>
     <h4>Palpación</h4><div class="fx-grid">${fIn("d.palp_zona","Zona dolorosa")}${fIn("d.palp_pg","Punto gatillo","Ej.: trapecio superior derecho")}${fIn("d.palp_tender","Punto tender")}${fIn("d.palp_temp","Temperatura")}${fIn("d.palp_edema","Edema")}</div>`, false)}
@@ -2176,7 +2209,7 @@ function fxRenderEdit(keepScroll){
     <div class="fx-scroll"><table class="fx-t fx-rom"><tr><th>Movimiento</th><th>Goniometría</th><th>ROMA D</th><th>ROMP D</th><th>ROMA I</th><th>ROMP I</th><th>End feel</th></tr>${romTable}</table></div>` : `<p class="muted">Elige primero los segmentos a evaluar en la guía del examen físico.</p>`, false)}
   ${sec("fx7", `Fuerza muscular${S.length ? " · " + S.map(s => FSEG[s]).join(", ") : ""}`, S.length ? `<p class="muted">Escala de Daniels/Oxford: 0 sin contracción · 1 contracción sin movimiento · 2 movimiento sin gravedad · 3 contra gravedad · 4 contra resistencia moderada · 5 normal.</p><div class="fx-scroll"><table class="fx-t fx-mmt"><tr><th>Movimiento</th><th>Posición</th><th>D</th><th>I</th><th>Observaciones</th></tr>${mmtTable}</table></div>` : `<p class="muted">Elige primero los segmentos a evaluar.</p>`, false)}
   ${sec("fx8", `Pruebas funcionales${S.length ? " · " + S.map(s => FSEG[s]).join(", ") : ""}`, S.length ? `<p class="muted">Marca lo que observaste; si la prueba es normal, déjala sin marcar.</p>${funHtml}` : `<p class="muted">Elige primero los segmentos a evaluar.</p>`, false)}
-  ${sec("fx9", "Tratamiento", `<p class="muted">Cuando completes el examen físico, genera el tratamiento: la app reúne los hallazgos (dolor, ROM, fuerza, pruebas funcionales y tests especiales) y propone ejercicios, agentes físicos y terapia manual.</p><div class="row-btns"><button class="b1" id="fxTreat">💡 Generar tratamiento</button></div><div id="fxR"></div>`, true)}`;
+  ${sec("fx9", "Tratamiento", `<p class="muted">Cuando completes el examen físico, genera el tratamiento: la app reúne los hallazgos (dolor, ROM, fuerza, pruebas funcionales, tests especiales y el origen en otros segmentos que confirmaste) y propone ejercicios, agentes físicos y terapia manual. También queda en la página de la persona, en «Tratamiento».</p><div class="row-btns"><button class="b1" id="fxTreat">💡 Generar tratamiento</button></div><div id="fxR"></div>`, true)}`;
   const body = $("evBody");
   body.addEventListener("input", fxOnInput); body.addEventListener("change", fxOnInput);
   $("fxBack").addEventListener("click", () => { fxSt.id = null; fxRenderList(); });
@@ -2184,14 +2217,14 @@ function fxRenderEdit(keepScroll){
   $("fxTreat").addEventListener("click", () => fxTreat(true));
   $("fxPrint").addEventListener("click", fxPrint);
   if ($("fxDel")) $("fxDel").addEventListener("click", async () => { if (!await ask({title:"Eliminar ficha", text:`Se eliminará la ficha de ${d.nombre || "este paciente"}.`, ok:"Eliminar"})) return; if (edits[fxSt.id]) await save(fxSt.id, {deleted:true}); fxSt.id = null; fxRenderList(); });
-  body.querySelectorAll("[data-seg]").forEach(b => b.addEventListener("click", () => { const s = b.dataset.seg; f.segs = f.segs.includes(s) ? f.segs.filter(x => x !== s) : [...f.segs, s]; fxSave(); fxRenderEdit(true); }));
-  body.querySelectorAll("[data-sp]").forEach(b => b.addEventListener("click", () => { const [id, v] = b.dataset.sp.split("|"); f.sp[id] = f.sp[id] === v ? "" : v; fxSave(); b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", f.sp[id] === x.dataset.sp.split("|")[1])); }));
-  body.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.open)));
-  body.querySelectorAll("[data-les]").forEach(b => b.addEventListener("click", () => { lesSt.ph = 0; go("les:" + b.dataset.les); }));
+  const outG = s => [...body.querySelectorAll(s)].filter(x => !x.closest("#fxG") && !x.closest("#fxR"));
+  outG("[data-seg]").forEach(b => b.addEventListener("click", () => { const s = b.dataset.seg; f.segs = f.segs.includes(s) ? f.segs.filter(x => x !== s) : [...f.segs, s]; fxSave(); fxRenderEdit(true); }));
+  fxGuideBind($("fxG")); kxCifRefresh();
+  $("fxPer").addEventListener("click", () => { const n = (f.d.nombre || "").trim(); if (!n){ toast("Escribe primero el nombre del paciente"); return; } clearTimeout(fxSt.timer); save(fxSt.id, {ficha:1, upd:Date.now(), f}).then(() => { perSt.tab = "ev"; perSt.fx = fxSt.id; openWho = n; go("per:" + n); }); });
   if (keepScroll) window.scrollTo(0, y);
   if (f.treated) fxTreat(false);
 }
-function fxGuideHtml(){
+function fxGuideHtml_v17(){
   const f = fxSt.f; if (!(f.d.motivo || f.d.dloc || f.d.dx)) return `<p class="muted">Completa el motivo de consulta, el diagnóstico o la localización del dolor y toca «Analizar y guiar el examen físico».</p>`;
   const sg = fxSegsSuggest(f), E = sg.E;
   const all = Object.keys(FSEG);
@@ -2230,13 +2263,15 @@ function fxOnInput(e){
       const s = $("rb_" + k); if (s) s.innerHTML = mid ? ev("D") : ev("D") + ev("I"); }
     if (el.dataset.f === "d.nombre"){ const b = document.querySelector(".fx-bar b"); if (b) b.textContent = el.value || "Nueva ficha"; }
   } else if (el.dataset.fc){ const arr = (fxGet(f, el.dataset.fc) || []).filter(x => x !== el.value); if (el.checked) arr.push(el.value); fxSet(f, el.dataset.fc, arr); fxSave(); }
+  clearTimeout(fxSt.live); const k = el.dataset.f || el.dataset.fc || "";
+  fxSt.live = setTimeout(() => { if (/^d\.(dx|motivo|dloc|edad|mec|enf|evol)$/.test(k) && !(el.closest && el.closest("#fxG"))) fxGuideRefresh(); else kxCifRefresh(); }, 500);
 }
 const FX_CONTRA = [[/marcapaso|desfibrilador/, "Marcapasos/desfibrilador: NO usar TENS ni NMES.", ["TENS","NMES"]], [/embaraz/, "Embarazo: no aplicar electroterapia en abdomen ni zona lumbopélvica.", []],
   [/anticoagul|sintrom|acenocumarol|warfarin|rivaroxaban|apixaban|dabigatran/, "Anticoagulantes: evitar masaje profundo y vigilar hematomas.", ["Masoterapia"]],
   [/diabet|neuropat/, "Diabetes/neuropatía: comprobar sensibilidad antes de aplicar frío o calor; revisar los pies.", []], [/cancer|oncolog|tumor|neoplas/, "Antecedente oncológico: no aplicar agentes físicos sobre zonas con tumor activo; coordinar con el equipo tratante.", []],
   [/osteoporo/, "Osteoporosis: progresar la carga con cuidado y evitar manipulaciones de alta velocidad.", []], [/hipertens/, "Hipertensión: controlar la presión arterial y evitar la maniobra de Valsalva en ejercicios isométricos intensos.", []],
   [/epileps/, "Epilepsia: no aplicar electroterapia en cabeza o cuello.", []], [/fuma|tabaco|cigarr/, "Tabaquismo: retrasa la consolidación ósea y la cicatrización; considerar en los plazos.", []]];
-function fxTreat(scroll){
+function fxTreat_v17(scroll){
   const f = fxSt.f; if (!f.segs.length){ const sg = fxSegsSuggest(f); f.segs = sg.main; }
   f.treated = true; fxSave();
   const text = fxText(f, true);
@@ -2258,7 +2293,8 @@ function fxPrint(){
   const R = $("fxR") ? $("fxR").innerText : "";
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha clínica · ${esc(d.nombre || "")}</title><style>body{font:13px/1.45 Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;border-bottom:2px solid #028CDB;margin:18px 0 6px;padding-bottom:3px}table{border-collapse:collapse;width:100%;margin:4px 0}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f2f5f8;width:32%}pre{white-space:pre-wrap;font:inherit}</style></head><body>
     <h1>KL Kinesiología · Ficha clínica</h1><p>${esc(new Date().toLocaleDateString("es-CL"))}</p>
-    <h2>Datos personales y anamnesis</h2><table>${row("Nombre", d.nombre)}${row("Edad", d.edad)}${row("Sexo", d.sexo)}${row("Ocupación", d.ocup)}${row("Enfermedades de base / alergias", d.enf)}${row("Fármacos", d.farm)}${row("Cirugías", d.cir)}${row("Lesiones anteriores", d.lesant)}${row("Deportes", d.dep)}${row("Hábitos", d.hab)}${row("Vivienda", d.viv)}${row("Vive con", d.vive)}${row("Traslado", d.trans)}${row("Motivo de consulta", d.motivo)}${row("Mecanismo", d.mec)}${row("Diagnóstico médico", d.dx)}${row("Fecha lesión/operación", d.fecha)}${row("Lado afectado", d.lado)}${row("Limitaciones AVD", d.avd)}${row("Participación", d.part)}${row("Redes de apoyo", d.redes)}${row("Objetivo", d.obj)}</table>
+    <h2>Datos personales y anamnesis</h2><table>${row("Nombre", d.nombre)}${row("Edad", d.edad)}${row("Sexo", d.sexo)}${row("Ocupación", d.ocup)}${row("Enfermedades de base / alergias", d.enf)}${row("Fármacos", d.farm)}${row("Cirugías", d.cir)}${row("Lesiones anteriores", d.lesant)}${row("Deportes", d.dep)}${row("Hábitos", d.hab)}${row("Vivienda", d.viv)}${row("Vive con", d.vive)}${row("Traslado", d.trans)}${row("Motivo de consulta", d.motivo)}${row("Mecanismo", d.mec)}${row("Diagnóstico médico", d.dx)}${row("Fecha lesión/operación", d.fecha)}${row("Lado afectado", d.lado)}${row("Limitaciones AVD", d.avd)}${row("Participación", d.part)}${row("Redes de apoyo", d.redes)}${row("Objetivo", d.obj)}${row("Actividades limitadas", d.acts)}${row("Participación restringida", d.parts)}${row("Tiempo de evolución", d.evol)}${row("Nivel de actividad previo", d.actprev)}${row("Miedo al movimiento", d.miedo)}${row("Motivación", d.motiv)}${row("Ánimo / estrés", d.animo)}${row("Expectativas", d.expect)}${row("Escaleras en casa", d.esc)}${row("Exigencia laboral", d.trabdem)}${row("Ayudas técnicas", d.ayudas)}${row("Facilitadores", d.fac)}${row("Barreras", d.bar)}</table>
+    <h2>Diagnóstico kinesiológico (CIF)</h2><p>${esc(kxCif(f, true).t)}</p>
     <h2>Dolor</h2><table>${row("Localización", d.dloc)}${row("Irradiación", [d.dirr, d.dirrw].filter(Boolean).join(" · "))}${row("Tipo", d.dtipo)}${row("ENA actual / máx / mín", [d.ena_a, d.ena_max, d.ena_min].map(x => x || "–").join(" / "))}${row("Mañana / noche", d.dmn)}${row("Gatillan", d.dgat)}${row("Calman", d.dcalm)}</table>
     <h2>Inspección, postura y palpación</h2><table>${row("Postura general", d.insp_post)}${row("Heridas/cicatrices", d.insp_her)}${row("Hinchazón", d.insp_hin)}${row("Color de piel", d.insp_col)}${FPOS.map(([k, l]) => f.pos[k] && (f.pos[k].v || f.pos[k].o) ? row(l, [f.pos[k].v, f.pos[k].o].filter(Boolean).join(" · ")) : "").join("")}${row("Zona dolorosa", d.palp_zona)}${row("Punto gatillo", d.palp_pg)}${row("Punto tender", d.palp_tender)}${row("Temperatura", d.palp_temp)}${row("Edema", d.palp_edema)}</table>
     ${rom ? `<h2>ROM</h2><table><tr><th>Movimiento</th><th>Esperado</th><th>ROMA D</th><th>ROMP D</th><th>ROMA I</th><th>ROMP I</th><th>End feel</th></tr>${rom}</table>` : ""}
@@ -2267,6 +2303,608 @@ function fxPrint(){
     ${R ? `<h2>Plan de tratamiento</h2><pre>${esc(R.replace(/\n{3,}/g, "\n\n"))}</pre>` : ""}
     <script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
+}
+
+/* ---------- razonamiento kinesiológico: diagnóstico médico, preguntas clave, interdependencia regional y CIF ---------- */
+// diagnóstico médico → lesión del banco (sinónimos y siglas habituales en Chile)
+const KX_DX = [
+  [/\blca\b|cruzado anterior|\blcar\b/, (s, t) => s || /reconstr|plastia|injerto|operad/.test(t) ? "lca-rec" : "lca-cons"],
+  [/\blcp\b|cruzado posterior/, "lcp"], [/\blcm\b|colateral (medial|interno) (de|de la) rodilla|colateral medial|ligamento colateral interno/, "lcm"],
+  [/\blcl\b|colateral (lateral|externo) de (la )?rodilla|esquina posterolateral/, "lcl"],
+  [/menisc/, (s, t) => s || /meniscectom|sutura/.test(t) ? "menisco-post" : "menisco-cons"],
+  [/protesis (total )?de rodilla|\bptr\b|artroplastia (total )?de rodilla|reemplazo de rodilla/, "atr"],
+  [/gonartrosis|artrosis (de|de la) rodilla|osteoartritis (de|de la) rodilla|\boa de rodilla/, "artrosis-rodilla"],
+  [/condromalacia|patelofemoral|\bsdpf\b|dolor anterior de rodilla|sindrome rotuliano/, "pfp"],
+  [/tendinopatia rotuliana|tendinitis rotuliana|tendinosis rotuliana|rodilla del saltador|tendon rotuliano|tendon patelar/, "tend-rot"],
+  [/tendinopatia (del )?cuadricip|tendon (del )?cuadricep/, "tend-cuad"], [/cintilla|banda iliotibial|tracto iliotibial/, "cintilla"],
+  [/pata de ganso|anserin/, "bursitis-anserina"], [/baker|quiste popliteo/, "quiste-baker"], [/hoffa/, "hoffa"], [/plica/, "plica"],
+  [/luxacion (de )?(la )?rotula|luxacion patelar|inestabilidad (rotulian|patelar)|subluxacion (de )?(la )?rotula|\bmpfl\b|ligamento patelofemoral/, "luxacion-rotula"],
+  [/fractura (de )?(la )?rotula|fractura patelar/, "fractura-rotula"], [/meseta tibial|platillo tibial/, "meseta-tibial"],
+  [/osgood/, "osgood"], [/osteocondritis/, "osteocondritis-rodilla"], [/condral|cartilago (de|de la) rodilla|microfractura/, "condral-rodilla"],
+  // hombro
+  [/protesis (total |invertida )?de hombro|artroplastia (de )?hombro/, "atr-hombro"],
+  [/hombro congelado|capsulitis/, "capsulitis"], [/omartrosis|artrosis (gleno ?humeral|de hombro|del hombro)/, "artrosis-hombro"],
+  [/calcific/, "calcificante"], [/\bslap\b|porcion larga (del )?biceps|tendinitis bicipital|tendinopatia bicipital|biceps proximal/, (s, t) => /rotura|ruptura|popeye/.test(t) ? "rotura-biceps-proximal" : "biceps-slap"],
+  [/subescapular/, "rotura-subescapular"], [/pectoral/, "rotura-pectoral"],
+  [/manguito|supraespinoso|infraespinoso|subacromial|pinzamiento (subacromial|de hombro)|impingement|sindrome de hombro doloroso|tendinitis (de|del) hombro|bursitis (de|del) hombro/, (s, t) => s ? "manguito-post" : /rotura|ruptura|desgarro|espesor completo|masiva/.test(t) ? "manguito-rotura-cons" : "manguito-tend"],
+  [/bankart|latarjet|estabilizacion (de|del) hombro/, "bankart-post"], [/multidireccional|hiperlax/, "inestabilidad-multidireccional"],
+  [/luxacion posterior|inestabilidad posterior/, "luxacion-posterior"], [/hagl/, "lesion-hagl"],
+  [/luxacion (gleno ?humeral|de hombro|del hombro|anterior)|inestabilidad (anterior|de hombro|del hombro|glenohumeral)|hombro luxado/, (s) => s ? "bankart-post" : "inestab-hombro"],
+  [/acromio ?clavicular|\bac\b/, (s) => s ? "reconstruccion-ac" : "acromioclavicular"], [/esternoclavicular/, "esguince-esternoclavicular"],
+  [/fractura (de )?(la )?clavicula/, "fx-clavicula"], [/troquiter|tuberosidad mayor/, "fractura-troquiter"], [/fractura (de )?(humero|cabeza humeral|cuello humeral)|humero proximal/, "fx-humero-prox"],
+  [/discinesia/, "discinesia"], [/escapula alada|toracico largo/, "escapula-alada"], [/supraescapular/, "neuropatia-supraescapular"], [/parsonage|amiotrofia neuralgica/, "parsonage-turner"],
+  // codo
+  [/epicondil|codo de tenista|epicondilalgia lateral/, "epi-lateral"], [/epitrocle|codo de golfista|epicondil\w* medial/, "epi-medial"],
+  [/tunel cubital|neuropatia cubital|nervio cubital/, "tunel-cubital"], [/tunel radial|interoseo posterior/, "tunel-radial"], [/biceps distal/, "biceps-distal"],
+  [/olecran/, "bursitis-olecraniana"], [/cabeza (de|del) radio|rigidez de codo/, "rigidez-codo"], [/luxacion (de|del) codo/, "luxacion-codo"], [/triceps/, "tendinopatia-triceps"],
+  [/colateral cubital (del|de) codo|ligamento colateral medial (del|de) codo/, "lcu-codo"],
+  // muñeca y mano
+  [/tunel carpiano|\bstc\b/, "tunel-carpiano"], [/quervain/, "dequervain"], [/rizartrosis/, "rizartrosis"], [/dedo en gatillo|dedo resorte/, "dedo-gatillo"],
+  [/radio distal|colles|fractura (de|de la) muneca|smith/, "fx-radio-distal"], [/escafoides/, "fx-escafoides"], [/\btfcc\b|fibrocartilago triangular/, "tfcc"],
+  [/ganglion|quiste sinovial/, "ganglion"], [/dedo en martillo|mallet/, "dedo-martillo"], [/pulgar del esquiador|colateral cubital del pulgar/, "pulgar-esquiador"],
+  [/metacarpiano|boxeador/, "fractura-metacarpiano"], [/tendones flexores|tendon flexor/, "tendones-flexores"], [/sdrc|sudeck|dolor regional complejo/, "sdrc"], [/artrosis (de )?(la )?mano|heberden|bouchard/, "artrosis-mano"],
+  // columna
+  [/hernia (del nucleo pulposo|discal)? ?cervical|cervicobraquialgia|radiculopatia cervical/, "radiculopatia-cervical"],
+  [/latigazo|whiplash|esguince cervical/, "latigazo"], [/cefalea cervicogenica/, "cefalea-cervicogenica"], [/cefalea tensional/, "cefalea-tensional"],
+  [/neuralgia (de )?arnold|neuralgia occipital/, "neuralgia-occipital"], [/torticolis/, "torticolis"], [/temporomandibular|\batm\b|bruxismo/, "atm"],
+  [/espondilosis cervical|artrosis cervical|uncoartrosis/, "espondilosis-cervical"], [/desfiladero/, "desfiladero"], [/mareo cervic|vertigo cervic/, "mareo-cervicogenico"],
+  [/artrodesis cervical|discectomia cervical/, "artrodesis-cervical"], [/conmocion/, "conmocion"], [/miofascial/, "miofascial-cervical"],
+  [/cervicalgia|dolor cervical|contractura cervical/, "cervicalgia"], [/cefalea|migrana|dolor de cabeza/, "cefalea-tensional"],
+  [/microdiscectomia|artrodesis lumbar|laminectomia|cirugia (de )?columna/, "cirugia-lumbar"],
+  [/hernia|\bhnp\b|protrusion discal|lumbociatica|ciatica|radiculopatia lumbar|discopatia/, "hernia-lumbar"],
+  [/estenosis (del canal|lumbar|raquide)|canal estrecho/, "estenosis-lumbar"], [/espondilolis/, "espondilolisis"], [/sacroil|cintura pelvica/, "sacroiliaca"],
+  [/facet|artrosis lumbar|espondiloartrosis/, "facetario-lumbar"], [/escoliosis/, "escoliosis"], [/espondilitis|espondiloartritis|bechterew/, "espondilitis"],
+  [/aplastamiento|fractura vertebral/, "fx-vertebral-osteop"], [/hipercifosis|scheuermann/, "hipercifosis"], [/dorsalgia/, "dorsalgia"], [/coxis|coxigod/, "coxigodinia"],
+  [/costal|costocondr|tietze/, "dolor-costal"], [/lumbalgia|lumbago|dolor lumbar/, (s, t, d) => /cronic|meses|anos|> ?3/.test(t + " " + norm(d.evol || "")) && !/aguda/.test(t) ? "lumbalgia-cronica" : "lumbalgia-aguda"],
+  // cadera
+  [/protesis (total )?de cadera|\bptc\b|artroplastia (total )?de cadera|reemplazo de cadera/, "atc"],
+  [/fractura (de )?(la )?cadera|cuello femoral|pertrocanter|intertrocanter|subtrocanter/, (s, t) => /estres/.test(t) ? "estres-cuello-femoral" : "fx-cadera"],
+  [/coxartrosis|artrosis (de )?(la )?cadera/, "artrosis-cadera"], [/trocanter|tendinopatia glutea|\bgtps\b|bursitis lateral de cadera/, "gtps"],
+  [/artroscopia de cadera/, "artroscopia-cadera"], [/labrum|labral/, (s) => s ? "artroscopia-cadera" : "labrum-cadera"], [/femoroacetabular|\bfai\b|\bcam\b|pincer/, (s) => s ? "artroscopia-cadera" : "fai"],
+  [/pubalgia|aductor|osteopatia dinamica|osteitis del pubis|dolor inguinal/, "aductores"], [/isquiotibial|isquiosural|biceps femoral/, (s, t) => /proximal|tendinopat/.test(t) ? "isquio-proximal" : "isquios"],
+  [/piriforme|gluteo profundo/, "piriforme"], [/psoas/, "tendinopatia-psoas"], [/meralgia|femorocutaneo/, "meralgia"], [/perthes/, "perthes"], [/resorte|snapping/, "cadera-resorte"],
+  [/recto (anterior|femoral)|desgarro (del )?cuadriceps/, "recto-femoral"], [/contusion (del )?(cuadriceps|muslo)|pierna muerta/, "contusion-cuad"],
+  // tobillo y pie
+  [/sindesmosis|esguince alto/, "esguince-sindesmosis"], [/inestabilidad cronica (de )?tobillo|esguinces? (de tobillo )?(a )?repeticion|esguince recidivante/, "inest-cronica-tobillo"],
+  [/esguince (de |del )?(tobillo|ligamento lateral|peroneo astragalino)|esguince lateral|\blpaa\b/, "esguince-tobillo"],
+  [/fractura (de )?(tobillo|maleolo|bimaleolar|trimaleolar|perone distal)|maleolar/, "fx-tobillo"], [/quinto metatarsiano|5(to|°)? metatarsiano|\bjones\b/, "fractura-5mt"],
+  [/fractura por estres|estres (tibial|metatarsian)/, "fx-estres-mt"], [/calcaneo/, (s, t) => /fractur/.test(t) ? "fractura-calcaneo" : "fascitis-plantar"],
+  [/fascitis|fasciopatia|espolon|talalgia/, "fascitis-plantar"], [/aquiles|aquileo|aquilea/, (s, t) => /rotura|ruptura/.test(t) ? "rotura-aquiles" : /insercion|haglund/.test(t) ? "aquiles-insercional" : "aquiles-media"],
+  [/hallux valgus|juanete/, "hallux-valgus"], [/hallux rigidus/, "hallux-rigidus"], [/morton|metatarsalgia/, "metatarsalgia"], [/periostitis|estres tibial medial|shin splint/, "mtss"],
+  [/tibial posterior|pie plano adquirido/, "tibial-posterior"], [/peroneo/, "tend-peroneos"], [/tunel tarsiano/, "tunel-tarsiano"], [/sever/, "sever"], [/sesamoid/, "sesamoiditis"],
+  [/seno del tarso/, "seno-tarso"], [/pinzamiento (anterior )?(de )?tobillo|impingement de tobillo/, "impingement-tobillo"], [/gemelo|pierna de tenista|desgarro (de )?pantorrilla/, "gemelo"]
+];
+function kxDxText(dx, extra, d){
+  const t = norm(dx || "").replace(/[^a-z0-9° ]/g, " ").replace(/\s+/g, " ");
+  if (!t.trim()) return null;
+  const s = /post ?operatori|\bpop\b|operad|cirugia|reconstruc|protesis|artroplast|artroscop|osteosintesis|reparacion|sutura|plastia/.test(t + " " + norm(extra || ""));
+  for (const [rx, id] of KX_DX){ if (rx.test(t)){ const r = typeof id === "function" ? id(s, t, d || {}) : id; const l = LES.find(x => x.id === r); if (l) return l; } }
+  return null;
+}
+function kxDxLes(f){
+  const d = f.d;
+  if (f.dxl) return LES.find(l => l.id === f.dxl) || null;
+  if (!(d.dx || "").trim()) return null;
+  const m = kxDxText(d.dx, d.motivo, d); if (m) return m;
+  const c = cifParse("Diagnóstico médico de " + d.dx + ".");
+  return c.les && !c.dxInf ? c.les : null;
+}
+// lesiones asociadas que conviene descartar cuando hay un diagnóstico médico
+const KX_ASSOC = {
+  "lca-cons":[["menisco-cons","Entre el 50 y 70 % de las roturas de LCA tienen lesión meniscal asociada."],["lcm","El mecanismo en valgo y rotación suele lesionar también el LCM."],["condral-rodilla","Contusión ósea o lesión condral por el desplazamiento tibial."]],
+  "lca-rec":[["pfp","Dolor anterior de rodilla frecuente tras la reconstrucción."],["tend-rot","Dolor en el sitio donante si el injerto fue del tendón rotuliano."],["menisco-post","Si se reparó el menisco, respeta sus restricciones de flexión y carga."]],
+  "menisco-cons":[["lca-cons","Si fue por torsión, descarta una rotura de LCA asociada."],["artrosis-rodilla","Sobre los 45–50 años la rotura meniscal suele ser degenerativa (artrosis)."],["condral-rodilla","Lesión de cartílago asociada (dolor y derrame recurrente)."]],
+  "menisco-post":[["condral-rodilla","Lesión condral asociada en la artroscopia."],["pfp","Dolor anterior por inhibición del cuádriceps."]],
+  "lcm":[["lca-cons","El valgo con rotación puede romper también el LCA."],["menisco-cons","Menisco medial (tríada)."]],
+  "lcl":[["lcp","Lesión de la esquina posterolateral asociada al LCP."],["lca-cons","Varo con rotación: descarta LCA."]],
+  "lcp":[["lcl","Esquina posterolateral."],["condral-rodilla","Lesión condral patelofemoral o medial a largo plazo."]],
+  "pfp":[["tend-rot","El dolor anterior también puede ser del tendón rotuliano (polo inferior)."],["hoffa","Grasa de Hoffa (dolor en extensión completa)."],["luxacion-rotula","Inestabilidad rotuliana."],["plica","Plica sinovial medial."]],
+  "artrosis-rodilla":[["menisco-cons","Rotura meniscal degenerativa con bloqueos."],["bursitis-anserina","Dolor medial bajo la interlínea (pata de ganso)."],["quiste-baker","Quiste de Baker (dolor y tensión posterior)."]],
+  "atr":[["pfp","Dolor anterior posprótesis."],["artrosis-cadera","Una cadera rígida o dolorosa limita la recuperación."]],
+  "tend-rot":[["pfp","Dolor patelofemoral."],["osgood","En adolescentes: Osgood-Schlatter."],["hoffa","Grasa de Hoffa."]],
+  "cintilla":[["menisco-cons","Menisco lateral (dolor en la interlínea lateral)."],["pfp","Dolor patelofemoral lateral."]],
+  "luxacion-rotula":[["condral-rodilla","Lesión osteocondral tras la luxación."],["pfp","Dolor patelofemoral."]],
+  "esguince-tobillo":[["esguince-sindesmosis","Esguince alto (dolor sobre la sindesmosis y en rotación externa)."],["fx-tobillo","Fractura maleolar: aplica las reglas de Ottawa."],["fractura-5mt","Base del 5.º metatarsiano (Ottawa)."],["tend-peroneos","Lesión de los peroneos."],["seno-tarso","Dolor persistente en el seno del tarso."]],
+  "inest-cronica-tobillo":[["tend-peroneos","Tendinopatía o rotura de peroneos."],["impingement-tobillo","Pinzamiento anterior."],["seno-tarso","Seno del tarso."]],
+  "fx-tobillo":[["esguince-sindesmosis","Lesión sindesmal asociada (fracturas altas de peroné)."]],
+  "fascitis-plantar":[["tunel-tarsiano","Atrapamiento nervioso (quemazón u hormigueo plantar)."],["fractura-calcaneo","Fractura por estrés del calcáneo (compresión dolorosa)."],["aquiles-insercional","Tendinopatía aquílea insercional."]],
+  "aquiles-media":[["rotura-aquiles","Rotura parcial o total (Thompson)."],["aquiles-insercional","Componente insercional."]],
+  "aquiles-insercional":[["aquiles-media","Porción media."],["fascitis-plantar","Fascitis plantar."]],
+  "mtss":[["fx-estres-mt","Fractura por estrés tibial (dolor puntual, nocturno)."]],
+  "manguito-tend":[["radiculopatia-cervical","El dolor cervical C5–C6 se refiere al hombro."],["acromioclavicular","Dolor acromioclavicular."],["capsulitis","Si la rotación externa pasiva está limitada: capsulitis."],["biceps-slap","Porción larga del bíceps."],["manguito-rotura-cons","Rotura de espesor completo si hay debilidad marcada."]],
+  "manguito-rotura-cons":[["radiculopatia-cervical","Debilidad de origen cervical (C5)."],["neuropatia-supraescapular","Debilidad o atrofia por el nervio supraescapular."],["rotura-biceps-proximal","Rotura de la porción larga del bíceps."]],
+  "manguito-post":[["capsulitis","Rigidez posoperatoria."],["radiculopatia-cervical","Dolor referido cervical."]],
+  "calcificante":[["manguito-tend","Tendinopatía del manguito."],["capsulitis","Rigidez secundaria."]],
+  "capsulitis":[["artrosis-hombro","También limita la rotación externa pasiva: diferenciar con imagen."],["manguito-tend","Tendinopatía del manguito asociada."],["radiculopatia-cervical","Dolor referido cervical."]],
+  "inestab-hombro":[["biceps-slap","Lesión SLAP asociada."],["manguito-rotura-cons","Sobre los 40 años la luxación rompe el manguito."],["inestabilidad-multidireccional","Laxitud generalizada."]],
+  "acromioclavicular":[["fx-clavicula","Fractura de clavícula."],["manguito-tend","Manguito rotador."]],
+  "biceps-slap":[["inestab-hombro","Inestabilidad anterior."],["manguito-tend","Manguito rotador."]],
+  "artrosis-hombro":[["manguito-rotura-cons","Manguito rotador."],["radiculopatia-cervical","Dolor referido cervical."]],
+  "epi-lateral":[["radiculopatia-cervical","Origen cervical C6–C7 (dolor de cuello asociado)."],["tunel-radial","Atrapamiento del nervio interóseo posterior (dolor 4–5 cm distal al epicóndilo)."]],
+  "epi-medial":[["tunel-cubital","Nervio cubital (hormigueo en el 4.º y 5.º dedo)."],["lcu-codo","Ligamento colateral cubital en lanzadores."],["radiculopatia-cervical","Origen cervical C8."]],
+  "tunel-carpiano":[["radiculopatia-cervical","Doble compresión: radiculopatía C6–C7."],["desfiladero","Síndrome del desfiladero torácico."],["rizartrosis","Rizartrosis (dolor en la base del pulgar)."]],
+  "tunel-cubital":[["radiculopatia-cervical","Radiculopatía C8–T1."],["desfiladero","Desfiladero torácico."],["epi-medial","Epicondilalgia medial."]],
+  "dequervain":[["rizartrosis","Rizartrosis (grind test)."],["fx-escafoides","Si hubo caída: escafoides."]],
+  "rizartrosis":[["dequervain","De Quervain."],["tunel-carpiano","Túnel carpiano."]],
+  "fx-radio-distal":[["tfcc","Lesión del fibrocartílago triangular."],["fx-escafoides","Escafoides."],["tunel-carpiano","Neuropatía del mediano tras la fractura."],["sdrc","Síndrome de dolor regional complejo."]],
+  "hernia-lumbar":[["estenosis-lumbar","Estenosis del canal (sobre 60 años)."],["sacroiliaca","Dolor sacroilíaco referido a la pierna."],["piriforme","Dolor glúteo profundo."]],
+  "lumbalgia-aguda":[["hernia-lumbar","Si el dolor baja bajo la rodilla."],["sacroiliaca","Sacroilíaca."],["facetario-lumbar","Facetario."],["fx-vertebral-osteop","Adulto mayor u osteoporosis."]],
+  "lumbalgia-cronica":[["sacroiliaca","Sacroilíaca."],["facetario-lumbar","Facetario."],["espondilitis","Dolor inflamatorio (menor de 45 años, rigidez matinal > 30 min)."],["artrosis-cadera","Cadera rígida que sobrecarga la columna."]],
+  "estenosis-lumbar":[["hernia-lumbar","Hernia discal."],["artrosis-cadera","La coxartrosis imita la claudicación."]],
+  "sacroiliaca":[["hernia-lumbar","Hernia discal."],["facetario-lumbar","Facetario."],["piriforme","Piriforme."]],
+  "facetario-lumbar":[["sacroiliaca","Sacroilíaca."],["estenosis-lumbar","Estenosis."]],
+  "cervicalgia":[["radiculopatia-cervical","Radiculopatía."],["cefalea-cervicogenica","Cefalea cervicogénica."],["miofascial-cervical","Dolor miofascial."]],
+  "radiculopatia-cervical":[["desfiladero","Desfiladero torácico."],["tunel-carpiano","Doble compresión."],["manguito-tend","Dolor de hombro coexistente."]],
+  "cefalea-cervicogenica":[["cefalea-tensional","Cefalea tensional."],["neuralgia-occipital","Neuralgia occipital."],["atm","Disfunción temporomandibular."]],
+  "cefalea-tensional":[["cefalea-cervicogenica","Cefalea cervicogénica."],["miofascial-cervical","Puntos gatillo cervicales."],["atm","Bruxismo / ATM."]],
+  "latigazo":[["conmocion","Conmoción asociada."],["mareo-cervicogenico","Mareo cervicogénico."],["radiculopatia-cervical","Radiculopatía."]],
+  "gtps":[["hernia-lumbar","Dolor referido lumbar (L4–L5)."],["artrosis-cadera","Artrosis de cadera."]],
+  "fai":[["labrum-cadera","Labrum."],["aductores","Dolor inguinal por aductores."],["hernia-lumbar","Origen lumbar."]],
+  "labrum-cadera":[["fai","Pinzamiento femoroacetabular."],["tendinopatia-psoas","Psoas."]],
+  "artrosis-cadera":[["gtps","Tendinopatía glútea."],["estenosis-lumbar","Origen lumbar."]],
+  "aductores":[["fai","La patología intraarticular de cadera coexiste en la pubalgia."],["tendinopatia-psoas","Psoas."]],
+  "isquios":[["hernia-lumbar","Dolor posterior de muslo referido (L5–S1): haz el slump."],["isquio-proximal","Tendinopatía proximal."]],
+  "piriforme":[["hernia-lumbar","Radiculopatía."],["isquio-proximal","Isquiotibiales proximales."],["sacroiliaca","Sacroilíaca."]],
+  "hallux-valgus":[["metatarsalgia","Metatarsalgia de transferencia."]], "metatarsalgia":[["hallux-valgus","Hallux valgus."],["fx-estres-mt","Fractura por estrés."]]
+};
+// preguntas clave por región: [id, etiqueta corta, pregunta, pesos si responde Sí, pesos si responde No]
+const KX_KQ = {
+  rod:[["tor","torsión","¿Se lesionó con una torsión o un cambio de dirección con el pie apoyado?",{"lca-cons":3,"menisco-cons":2,"luxacion-rotula":1.5,"lcm":1}],
+    ["pop","chasquido","¿Sintió o escuchó un chasquido («pop») en ese momento?",{"lca-cons":3,"luxacion-rotula":1}],
+    ["hin","hinchazón < 2 h","¿Se hinchó rápido, en menos de 2 horas?",{"lca-cons":3,"luxacion-rotula":2,"meseta-tibial":1.5,"fractura-rotula":1}],
+    ["hin2","hinchazón tardía","¿Se hinchó lento (al día siguiente) o se le hincha después de usarla?",{"menisco-cons":2.5,"artrosis-rodilla":1.5,"condral-rodilla":1.5}],
+    ["fal","inestabilidad","¿La rodilla «se le va» o falla al girar, pivotar o bajar escaleras?",{"lca-cons":3,"luxacion-rotula":2,"lcp":1}],
+    ["blo","bloqueo","¿Se le traba o bloquea y tiene que moverla para destrabarla?",{"menisco-cons":3,"condral-rodilla":2,"osteocondritis-rodilla":2,"plica":1}],
+    ["val","golpe en valgo","¿Recibió un golpe o carga en la cara externa de la rodilla (rodilla hacia adentro)?",{"lcm":3,"lca-cons":1}],
+    ["das","golpe en la tibia","¿Cayó sobre la rodilla doblada o se golpeó la tibia (tablero del auto)?",{"lcp":3.5,"fractura-rotula":1.5}],
+    ["rot","rótula se salió","¿Sintió que la rótula se salió de lugar hacia afuera?",{"luxacion-rotula":4}],
+    ["ant","dolor anterior","¿Le duele por delante de la rodilla al subir o bajar escaleras, agacharse o tras estar mucho rato sentado?",{"pfp":3,"tend-rot":1,"hoffa":1,"condral-rodilla":0.5}],
+    ["sal","dolor bajo la rótula","¿Le duele justo bajo la rótula al saltar o al iniciar la carrera?",{"tend-rot":3,"osgood":1.5,"hoffa":1}],
+    ["lat","dolor lateral al correr","¿Le duele la cara externa al correr, sobre todo en bajadas o después de varios kilómetros?",{"cintilla":3.5}],
+    ["med","dolor medial bajo la interlínea","¿El dolor está en la cara interna, bajo la línea articular, y aumenta al levantarse de la silla?",{"bursitis-anserina":2.5,"menisco-cons":1,"artrosis-rodilla":1}],
+    ["oa","rigidez y crujidos","¿Tiene rigidez matinal menor a 30 minutos y crujidos al mover la rodilla?",{"artrosis-rodilla":3}],
+    ["pos","tensión posterior","¿Siente hinchazón o tensión detrás de la rodilla al flexionarla?",{"quiste-baker":3,"menisco-cons":1}],
+    ["tub","dolor en la tuberosidad (10–15 años)","¿Tiene entre 10 y 15 años y le duele el bulto bajo la rodilla?",{"osgood":4}],
+    ["apo","pudo apoyar","¿Pudo apoyar y caminar 4 pasos justo después de la lesión?",{},{"meseta-tibial":3,"fractura-rotula":3}]],
+  hom:[["elv","dolor al elevar","¿Le duele al elevar el brazo entre la altura del hombro y la cabeza?",{"manguito-tend":3,"calcificante":1.5,"acromioclavicular":0.5}],
+    ["noc","dolor nocturno","¿Le despierta el dolor al acostarse sobre ese hombro?",{"manguito-tend":2,"manguito-rotura-cons":2,"calcificante":2,"capsulitis":1.5}],
+    ["deb","debilidad para elevar","¿Le cuesta o no puede levantar el brazo por debilidad (no solo por dolor)?",{"manguito-rotura-cons":3.5,"neuropatia-supraescapular":1.5,"rotura-subescapular":1}],
+    ["rig","rigidez global","¿Se le fue poniendo rígido y no puede rotar hacia afuera ni ponerse la chaqueta, aunque otra persona intente moverlo?",{"capsulitis":4,"artrosis-hombro":2}],
+    ["lux","luxación o aprensión","¿Se le salió el hombro o siente que «se sale» con el brazo arriba y atrás?",{"inestab-hombro":4,"lesion-hagl":1,"biceps-slap":1}],
+    ["lax","laxitud generalizada","¿Es muy flexible en general y el hombro se siente suelto en varias direcciones?",{"inestabilidad-multidireccional":4}],
+    ["acj","dolor en la punta del hombro","¿El dolor está encima del hombro y aumenta al cruzar el brazo frente al pecho?",{"acromioclavicular":3.5,"osteolisis-clavicula":2}],
+    ["cai","caída sobre el hombro","¿Cayó sobre el hombro o con la mano estirada?",{"acromioclavicular":2,"fx-clavicula":2,"fx-humero-prox":2,"inestab-hombro":1.5,"fractura-troquiter":1.5,"manguito-rotura-cons":1}],
+    ["bic","dolor anterior que baja al bíceps","¿Le duele por delante del hombro, baja por el bíceps o hace chasquidos al lanzar?",{"biceps-slap":3.5}],
+    ["lan","deporte overhead","¿Hace deportes de lanzamiento, raqueta o natación?",{"gird-lanzador":2.5,"hombro-nadador":2.5,"biceps-slap":1,"discinesia":1.5}]],
+  cue:[["tra","trauma","¿Hubo un trauma (choque en auto, caída)?",{"latigazo":3.5,"conmocion":1.5}],
+    ["bra","dolor bajo el codo con hormigueo","¿El dolor baja por el brazo más allá del codo, con hormigueo o debilidad?",{"radiculopatia-cervical":4,"desfiladero":1}],
+    ["cg","cefalea unilateral desde el cuello","¿Tiene dolor de cabeza de un solo lado, que parte del cuello y aumenta con posturas o movimientos del cuello?",{"cefalea-cervicogenica":4}],
+    ["ct","cefalea en banda","¿Tiene dolor de cabeza en ambos lados, como banda o presión, asociado a estrés?",{"cefalea-tensional":4,"miofascial-cervical":1}],
+    ["occ","dolor eléctrico en la nuca","¿Tiene dolor punzante o eléctrico en la nuca que sube al cuero cabelludo?",{"neuralgia-occipital":4}],
+    ["mar","mareo con el cuello","¿Siente mareo o inestabilidad con los movimientos del cuello (no al darse vuelta en la cama)?",{"mareo-cervicogenico":4,"latigazo":1}],
+    ["atm","mandíbula o bruxismo","¿Le duele o le suena la mandíbula al masticar, o aprieta los dientes de noche?",{"atm":4,"cefalea-tensional":1}],
+    ["blq","cuello bloqueado","¿Amaneció con el cuello bloqueado sin poder girarlo?",{"torticolis":4}],
+    ["pan","pantallas","¿Pasa muchas horas frente al computador o celular y empeora al final del día?",{"cervical-postural":3,"miofascial-cervical":1.5,"cervicalgia":1}],
+    ["arr","síntomas con brazos elevados","¿Los síntomas del brazo empeoran al mantener los brazos elevados (colgar ropa, peinarse)?",{"desfiladero":3.5}],
+    ["oa","rigidez matinal y crujidos","¿Tiene rigidez matinal y crujidos al mover el cuello?",{"espondilosis-cervical":3}]],
+  codo:[["lat","dolor lateral al agarrar","¿Le duele la cara externa del codo al agarrar o levantar objetos con la palma hacia abajo?",{"epi-lateral":4,"tunel-radial":1}],
+    ["med","dolor medial al agarrar o lanzar","¿Le duele la cara interna al agarrar o lanzar?",{"epi-medial":3.5,"lcu-codo":1.5}],
+    ["hor","hormigueo en 4.º y 5.º dedo","¿Siente hormigueo en el 4.º y 5.º dedo, sobre todo con el codo doblado?",{"tunel-cubital":4}],
+    ["ant","dolor profundo en el antebrazo","¿Tiene dolor profundo en el antebrazo, 4–5 cm bajo el epicóndilo?",{"tunel-radial":3.5}],
+    ["pop","chasquido anterior","¿Sintió un chasquido por delante del codo al levantar algo pesado, con moretón?",{"biceps-distal":4}],
+    ["lan","lanzador","¿Es lanzador/a y le duele en la fase de armado?",{"lcu-codo":3,"epi-medial":1}],
+    ["cai","caída","¿Cayó sobre la mano o el codo?",{"rigidez-codo":2.5,"luxacion-codo":2.5,"bursitis-olecraniana":1}],
+    ["bur","bolsa en la punta del codo","¿Tiene una bolsa o hinchazón en la punta del codo?",{"bursitis-olecraniana":4}]],
+  mun:[["cai","caída sobre la mano","¿Cayó sobre la mano extendida?",{"fx-radio-distal":3,"fx-escafoides":3,"tfcc":1.5,"pulgar-esquiador":1}],
+    ["noc","hormigueo nocturno","¿Siente hormigueo en pulgar, índice y medio que lo despierta de noche o al manejar?",{"tunel-carpiano":4}],
+    ["rad","dolor radial al tomar en brazos","¿Le duele el borde del pulgar de la muñeca al tomar en brazos a un bebé o al estrujar?",{"dequervain":4}],
+    ["pin","dolor en la base del pulgar","¿Le duele la base del pulgar al hacer pinza o abrir frascos?",{"rizartrosis":3.5,"dequervain":1}],
+    ["cub","dolor del lado del meñique","¿Le duele del lado del meñique al girar (abrir una llave, apoyarse en la mano)?",{"tfcc":3.5}],
+    ["gat","dedo que se traba","¿Un dedo se queda trabado al doblarlo y salta al estirarlo?",{"dedo-gatillo":4.5}],
+    ["bul","bulto","¿Tiene un bulto en el dorso o la palma de la muñeca?",{"ganglion":4}],
+    ["oa","rigidez y nódulos","¿Tiene rigidez matinal y nódulos en los dedos?",{"artrosis-mano":3}],
+    ["pul","pulgar forzado hacia afuera","¿Se le dobló el pulgar hacia afuera (caída, pelota)?",{"pulgar-esquiador":4}],
+    ["sdr","dolor desproporcionado","¿Tiene dolor desproporcionado con cambios de color, temperatura o sudoración tras una lesión o un yeso?",{"sdrc":4.5}]],
+  col:[["pie","dolor bajo la rodilla","¿El dolor baja por la pierna bajo la rodilla, con hormigueo?",{"hernia-lumbar":4,"estenosis-lumbar":1.5}],
+    ["flx","peor sentado o al toser","¿Empeora al estar sentado, agacharse o toser y estornudar?",{"hernia-lumbar":2.5,"lumbalgia-aguda":1}],
+    ["ext","peor de pie o en extensión","¿Empeora al estar mucho de pie o inclinarse hacia atrás, y se alivia al sentarse?",{"estenosis-lumbar":2,"facetario-lumbar":2.5,"espondilolisis":1.5}],
+    ["cla","claudicación","¿Al caminar se le cansan o duelen las piernas y debe sentarse o inclinarse hacia adelante para aliviar?",{"estenosis-lumbar":4}],
+    ["inf","rigidez matinal inflamatoria","¿Tiene rigidez matinal de más de 30 minutos que mejora con el ejercicio, y empezó antes de los 45 años?",{"espondilitis":4}],
+    ["sai","dolor en el hoyuelo del glúteo","¿El dolor está a un lado, bajo la cintura, en el hoyuelo del glúteo?",{"sacroiliaca":3.5,"piriforme":1}],
+    ["agu","menos de 6 semanas","¿Empezó hace menos de 6 semanas, tras un esfuerzo?",{"lumbalgia-aguda":2.5}],
+    ["cro","más de 3 meses","¿Lleva más de 3 meses con dolor?",{"lumbalgia-cronica":2.5}],
+    ["jov","deportista joven en extensión","¿Es deportista joven y le duele al extender la columna (gimnasia, danza, lanzamiento)?",{"espondilolisis":4}],
+    ["emb","embarazo o posparto","¿Está embarazada o tuvo un parto reciente?",{"lumbar-embarazo":4.5,"sacroiliaca":1}],
+    ["ost","osteoporosis o dolor súbito","¿Tiene osteoporosis, o el dolor empezó de golpe tras levantar algo o una caída leve?",{"fx-vertebral-osteop":4}],
+    ["dor","espalda alta","¿El dolor es en la espalda alta, entre las escápulas?",{"dorsalgia":3.5,"dolor-costal":1.5,"hipercifosis":1}],
+    ["cox","coxis","¿Le duele el coxis al sentarse?",{"coxigodinia":4.5}],
+    ["cos","costilla al respirar","¿Le duele una costilla al respirar profundo o al girar el tronco?",{"dolor-costal":4}]],
+  cad:[["ing","dolor en la ingle","¿Le duele la ingle (se toma la cadera con la mano en «C»)?",{"fai":2.5,"labrum-cadera":2,"artrosis-cadera":2,"tendinopatia-psoas":1}],
+    ["sen","dolor en flexión","¿Le duele al estar mucho rato sentado o al entrar y salir del auto?",{"fai":3,"labrum-cadera":2}],
+    ["cal","rigidez para calcetines","¿Le cuesta ponerse calcetines o zapatos, con rigidez matinal menor a 1 hora?",{"artrosis-cadera":4}],
+    ["lat","dolor lateral","¿Le duele la cara externa de la cadera al acostarse de ese lado, subir escaleras o pararse en una pierna?",{"gtps":4}],
+    ["cli","clic o atrapamiento","¿Siente un clic, bloqueo o atrapamiento dentro de la cadera?",{"labrum-cadera":3.5,"fai":1,"cadera-resorte":1}],
+    ["res","resorte visible","¿Siente un resorte o salto visible o audible al mover la cadera?",{"cadera-resorte":4}],
+    ["pub","pubis al patear","¿Le duele la ingle o el pubis al patear, cambiar de dirección o hacer abdominales?",{"aductores":4}],
+    ["isq","tirón posterior","¿Sintió un tirón atrás del muslo al correr rápido?",{"isquios":4}],
+    ["nal","dolor al sentarse en superficie dura","¿Le duele la nalga al sentarse en superficie dura o al subir cuestas?",{"isquio-proximal":3.5,"piriforme":1.5}],
+    ["pro","glúteo profundo","¿Tiene dolor profundo en el glúteo que baja por atrás del muslo sin pasar la rodilla?",{"piriforme":3,"sacroiliaca":1}],
+    ["rec","tirón anterior","¿Sintió un tirón en la parte delantera del muslo al patear o esprintar?",{"recto-femoral":4}],
+    ["gol","golpe en el muslo","¿Recibió un golpe directo en el muslo?",{"contusion-cuad":4}],
+    ["que","quemazón lateral del muslo","¿Tiene quemazón u hormigueo en la cara externa del muslo?",{"meralgia":4.5}],
+    ["cor","corredor con dolor inguinal","¿Corre y el dolor inguinal aumenta con la carga hasta no dejarle correr?",{"estres-cuello-femoral":4}],
+    ["cma","adulto mayor que cayó","¿Es adulto mayor, cayó y no pudo apoyar después?",{"fx-cadera":5}],
+    ["nin","niño con cojera","¿Es un niño/a de 4 a 10 años con cojera?",{"perthes":4.5}]],
+  tob:[["inv","inversión","¿Se dobló el tobillo hacia adentro?",{"esguince-tobillo":3.5,"fractura-5mt":1.5,"fx-tobillo":1}],
+    ["rex","rotación externa o dolor alto","¿El pie giró hacia afuera, o le duele arriba del tobillo entre la tibia y el peroné?",{"esguince-sindesmosis":4}],
+    ["apo","pudo apoyar","¿Pudo apoyar y dar 4 pasos justo después y en la consulta?",{},{"fx-tobillo":3,"fractura-5mt":3}],
+    ["rec","esguinces repetidos","¿Ha tenido esguinces repetidos o siente que el tobillo se dobla en terreno irregular?",{"inest-cronica-tobillo":4}],
+    ["pri","primeros pasos","¿Le duele la planta del talón en los primeros pasos de la mañana o al pararse tras estar sentado?",{"fascitis-plantar":4.5}],
+    ["aqm","Aquiles medio","¿Le duele el tendón de Aquiles, 2 a 6 cm sobre el talón, al iniciar la carrera?",{"aquiles-media":4}],
+    ["aqi","inserción del Aquiles","¿Le duele justo donde el tendón se inserta en el talón, peor con zapatos que rozan o subiendo cuestas?",{"aquiles-insercional":4,"sever":1}],
+    ["pat","patada en la pantorrilla","¿Sintió como una patada en la pantorrilla y perdió fuerza para empinarse?",{"rotura-aquiles":5,"gemelo":2}],
+    ["gem","tirón en la pantorrilla","¿Sintió un tirón en la pantorrilla al arrancar o saltar?",{"gemelo":4}],
+    ["tib","borde interno de la tibia","¿Le duele a lo largo del borde interno de la tibia al correr?",{"mtss":4,"fx-estres-mt":1}],
+    ["pun","dolor óseo puntual","¿Tiene dolor óseo puntual que aumenta con la carga y aparece en reposo o de noche?",{"fx-estres-mt":4.5}],
+    ["ant","dolor anterior al agacharse","¿Le duele por delante del tobillo al agacharse o llevar la rodilla hacia adelante?",{"impingement-tobillo":4}],
+    ["per","detrás del maléolo externo","¿Le duele detrás del maléolo externo?",{"tend-peroneos":4}],
+    ["tpo","detrás del maléolo interno","¿Le duele detrás del maléolo interno y siente que el arco se hunde?",{"tibial-posterior":4,"tunel-tarsiano":1}],
+    ["que","quemazón plantar","¿Tiene quemazón u hormigueo en la planta del pie?",{"tunel-tarsiano":3.5,"metatarsalgia":1.5}],
+    ["mta","antepié","¿Le duele bajo los dedos, como una piedra en el zapato, o tiene dolor eléctrico entre los dedos?",{"metatarsalgia":4,"sesamoiditis":1.5}],
+    ["hal","dedo gordo","¿Tiene dolor o deformidad en el dedo gordo?",{"hallux-valgus":2.5,"hallux-rigidus":2.5,"sesamoiditis":1.5}],
+    ["nin","talón en niño","¿Es un niño/a de 8 a 14 años con dolor en el talón al correr?",{"sever":4.5}],
+    ["sen","seno del tarso","¿Le duele en la depresión externa delante del maléolo, tras esguinces?",{"seno-tarso":4}]]
+};
+// interdependencia regional: otros segmentos que pueden originar o mantener el problema
+const KX_RI = {
+  rod:[{id:"rcad", seg:"cad", h:"Debilidad de abductores y rotadores externos de cadera", why:"Si el glúteo medio y mayor no controlan el fémur, la pelvis cae y la rodilla se va hacia adentro (valgo dinámico), aumentando la carga patelofemoral, del LCA, del menisco y de la cintilla.", q:"¿La rodilla se le va hacia adentro al bajar escaleras, en la sentadilla o al aterrizar de un salto?", t:["trend_sign","sls"], ex:"Fuerza de abducción, extensión y rotación externa de cadera; sentadilla monopodal; apoyo monopodal 30 s.", txt:"Debilidad en la abducción de cadera. Debilidad en la extensión de cadera. Valgo de rodilla con debilidad en la abducción de cadera."},
+    {id:"rcrom", seg:"cad", h:"Cadera rígida o dolor referido de la cadera", why:"Una cadera con poca rotación interna (artrosis, pinzamiento) transfiere torsión a la rodilla, y el dolor de cadera se refiere a la rodilla por el nervio obturador, sobre todo en niños y adultos mayores.", q:"¿Tiene también dolor en la ingle o rigidez de cadera?", t:["hip_ir","faber","fadir"], ex:"Rotación interna y flexión de cadera, FABER y FADIR.", txt:"Poco rango de rotación interna de cadera."},
+    {id:"rtob", seg:"tob", h:"Dorsiflexión limitada o pie pronado", why:"Con poca dorsiflexión el pie prona y la tibia rota hacia adentro: aumenta el valgo de rodilla y la carga del tendón rotuliano.", q:"¿Ha tenido esguinces de tobillo, tiene el tobillo rígido o el pie plano?", t:["knee_wall_t","heel_raise_t"], ex:"Rodilla a la pared, observación del pie en carga, elevación de talón.", txt:"Poco rango de dorsiflexión de tobillo."},
+    {id:"rcol", seg:"col", h:"Dolor referido lumbar (L3–L4) o neural", why:"Una radiculopatía L3–L4 o la irritación del nervio femoral dan dolor anterior de muslo y rodilla sin lesión local.", q:"¿Tiene dolor lumbar, o el dolor baja desde la cadera o el muslo con hormigueo?", t:["slump","fnst","neuro_ex"], ex:"Movimientos lumbares, slump, test del nervio femoral, dermatomas y reflejo rotuliano.", txt:"Dolor irradiado desde la columna lumbar."}],
+  tob:[{id:"tcad", seg:"cad", h:"Control de cadera disminuido (inhibición proximal)", why:"Tras un esguince disminuye la activación del glúteo medio y el control postural de toda la pierna; se asocia a nuevos esguinces.", q:"¿Siente inestable toda la pierna al pararse en un pie?", t:["trend_sign","ybal"], ex:"Fuerza de abductores de cadera y apoyo monopodal.", txt:"Debilidad en la abducción de cadera. Déficit de propiocepción y equilibrio."},
+    {id:"trod", seg:"rod", h:"Valgo de rodilla o rotación tibial", why:"El valgo dinámico y la rotación interna de la tibia aumentan la pronación y la carga medial del pie y la tibia.", q:"¿La rodilla se va hacia adentro al correr o al bajar escaleras?", t:["sls"], ex:"Sentadilla monopodal y bajada de escalón.", txt:"Valgo de rodilla con debilidad en la abducción de cadera."},
+    {id:"tcol", seg:"col", h:"Origen lumbar o neural (L5–S1)", why:"El dolor u hormigueo del pie y la planta puede venir de la raíz S1 o de la mecánica neural, no del pie.", q:"¿Tiene dolor lumbar o un hormigueo que baja por la pierna?", t:["slr","slump","neuro_ex"], ex:"Lasègue, slump, dermatomas y reflejo aquíleo.", txt:"Dolor irradiado por la pierna con hormigueo (ciática)."}],
+  cad:[{id:"ccol", seg:"col", h:"Origen lumbar o sacroilíaco", why:"El dolor glúteo y lateral de cadera se refiere con frecuencia desde la columna lumbar (L4–S1) y la sacroilíaca.", q:"¿Tiene dolor lumbar o el dolor cambia al mover la espalda?", t:["slr","slump","laslett","rep_mov"], ex:"Movimientos lumbares y repetidos, neurodinamia, cluster sacroilíaco.", txt:"Dolor lumbar en flexión."},
+    {id:"ccor", seg:"col", h:"Control lumbopélvico y del core deficiente", why:"Sin control del tronco, la pelvis cae y los glúteos y aductores se sobrecargan.", q:"¿Siente la espalda o el tronco inestable al correr o al pararse en una pierna?", t:["trend_sign","pit"], ex:"Plancha lateral, puente unilateral, apoyo monopodal.", txt:"Debilidad de la musculatura del core."},
+    {id:"ctob", seg:"tob", h:"Pie o tobillo que alteran la carga", why:"Una dorsiflexión limitada o una discrepancia de longitud cambian la mecánica de la cadera al caminar y correr.", q:"¿Cojea, siente una pierna más larga o tiene el tobillo rígido?", t:["knee_wall_t"], ex:"Rodilla a la pared y observación de la marcha.", txt:"Poco rango de dorsiflexión de tobillo."}],
+  col:[{id:"lcad", seg:"cad", h:"Cadera rígida o débil", why:"Si la cadera no extiende ni rota (o el glúteo está débil), la columna lumbar compensa con más movimiento y carga.", q:"¿Le duele o se le pone rígida la cadera, o le cuesta ponerse calcetines?", t:["thomas_t","hip_ir","faber","trend_sign"], ex:"Test de Thomas, rotaciones de cadera, fuerza de glúteos.", txt:"Acortamiento de los flexores de cadera. Debilidad en la extensión de cadera."},
+    {id:"ldor", seg:"col", h:"Rigidez de la columna torácica", why:"Una espalda alta rígida obliga a la zona lumbar a rotar y extender más.", q:"¿Pasa muchas horas sentado y encorvado, o siente rígida la espalda alta?", t:["chest_exp"], ex:"Rotación torácica en sedente y expansión torácica.", txt:"Hipercifosis."},
+    {id:"lisq", seg:"cad", h:"Isquiotibiales acortados", why:"Unos isquiotibiales cortos retroversan la pelvis y aumentan la flexión lumbar al agacharse.", q:"¿Le cuesta tocarse los pies con las rodillas estiradas?", t:["slr"], ex:"Elevación de pierna recta pasiva y ángulo poplíteo.", txt:"Acortamiento de isquiotibiales."}],
+  hom:[{id:"hcue", seg:"cue", h:"Origen cervical (dolor referido o radiculopatía C5–C6)", why:"La columna cervical refiere dolor al hombro y al brazo; una parte de los «hombros dolorosos» tiene componente cervical.", q:"¿El dolor baja más allá del codo, hay hormigueo en la mano, o cambia al mover el cuello?", t:["spurling","distraction","ultt1","cerv_rot60"], ex:"Rango cervical, Spurling, distracción, ULTT1, miotomas y reflejos.", txt:"Dolor irradiado desde la columna cervical."},
+    {id:"hdor", seg:"col", h:"Rigidez torácica / hipercifosis", why:"La cifosis torácica reduce la rotación ascendente y la inclinación posterior de la escápula, quitando espacio y rango al elevar el brazo.", q:"¿Pasa muchas horas encorvado o tiene rígida la espalda alta?", t:["chest_exp"], ex:"Postura, rotación y extensión torácica.", txt:"Hipercifosis."},
+    {id:"hesc", seg:"hom", h:"Discinesia escapular", why:"Si el serrato y el trapecio inferior no estabilizan la escápula, el manguito trabaja en desventaja.", q:"¿Se le «despega» la escápula o le cansa el brazo al trabajar en alto?", t:["sdt","sat"], ex:"Observación escapular en elevación y test de asistencia escapular.", txt:"Debilidad del serrato anterior con discinesia escapular."},
+    {id:"hcad", seg:"cad", h:"Cadena cinética (cadera y tronco) en lanzadores", why:"En el lanzamiento gran parte de la energía viene de las piernas y el tronco: un déficit de cadera o core sobrecarga el hombro.", q:"¿Es lanzador/a o hace deportes overhead?", t:["hip_ir","trend_sign"], ex:"Rotación interna de cadera y apoyo monopodal.", txt:"Debilidad en la abducción de cadera."}],
+  codo:[{id:"ecue", seg:"cue", h:"Origen cervical (C6–C7) o doble compresión", why:"La epicondilalgia y el dolor del antebrazo coexisten con disfunción cervical; una raíz irritada hace más vulnerable al nervio distal.", q:"¿Tiene dolor de cuello o el dolor y el hormigueo bajan desde el cuello?", t:["spurling","ultt1","cerv_rot60"], ex:"Rango cervical, Spurling, ULTT y miotomas.", txt:"Dolor irradiado desde la columna cervical."},
+    {id:"ehom", seg:"hom", h:"Escápula y hombro débiles", why:"Con un hombro y una escápula débiles, el codo y los extensores de muñeca asumen más carga al agarrar y levantar.", q:"¿Le cuesta o le duele también el hombro al levantar objetos?", t:["sdt","er_res"], ex:"Fuerza de rotadores y observación escapular.", txt:"Debilidad del manguito rotador. Debilidad del serrato anterior con discinesia escapular."}],
+  mun:[{id:"mcue", seg:"cue", h:"Radiculopatía C6–C7 / doble compresión", why:"Una raíz cervical irritada imita o agrava el túnel carpiano y los dolores de la mano.", q:"¿Tiene dolor de cuello o un hormigueo que baja por todo el brazo?", t:["spurling","ultt1"], ex:"Rango cervical, Spurling, ULTT1 y sensibilidad por dermatomas.", txt:"Dolor irradiado desde la columna cervical."},
+    {id:"mdes", seg:"cue", h:"Síndrome del desfiladero torácico", why:"La compresión del plexo braquial en el cuello o bajo el pectoral menor da hormigueo en toda la mano.", q:"¿Los síntomas empeoran con los brazos elevados?", t:["roos","adson"], ex:"Roos y Adson.", txt:"Dolor irradiado desde la columna cervical."},
+    {id:"mcod", seg:"codo", h:"Atrapamiento en el codo o antebrazo", why:"El mediano (pronador) o el cubital (túnel cubital) pueden comprimirse más arriba.", q:"¿El hormigueo también llega al antebrazo o al 4.º y 5.º dedo?", t:["tinel_cub"], ex:"Tinel en el codo y flexión mantenida.", txt:""}],
+  cue:[{id:"qdor", seg:"col", h:"Rigidez torácica y cabeza adelantada", why:"Con la espalda alta rígida y la cabeza adelantada, la columna cervical alta y los suboccipitales se sobrecargan (cefalea y cervicalgia).", q:"¿Pasa muchas horas sentado y encorvado frente a pantallas?", t:["chest_exp"], ex:"Postura, extensión y rotación torácica.", txt:"Hipercifosis."},
+    {id:"qesc", seg:"hom", h:"Escápula y trapecio desequilibrados", why:"Un trapecio inferior y medio débiles con trapecio superior y elevador sobrecargados tironean la columna cervical.", q:"¿Le duele el cuello al cargar bolsos o trabajar con los brazos?", t:["sdt","palp_ut"], ex:"Observación escapular, palpación de trapecio superior y elevador.", txt:"Contractura del trapecio superior. Debilidad del serrato anterior con discinesia escapular."},
+    {id:"qatm", seg:"cue", h:"Articulación temporomandibular y bruxismo", why:"La ATM y los músculos masticatorios comparten inervación con la columna cervical alta y mantienen la cefalea y el dolor cervical.", q:"¿Aprieta los dientes o le suena la mandíbula?", t:["tmj_open"], ex:"Apertura bucal y palpación de la ATM y maseteros.", txt:""},
+    {id:"qflx", seg:"cue", h:"Flexores profundos del cuello débiles", why:"Si los flexores profundos no estabilizan, el esternocleidomastoideo y los suboccipitales trabajan de más (cefalea cervicogénica).", q:"¿Siente cansancio del cuello al mantener la cabeza (leer, manejar)?", t:["ccft","dnf_end"], ex:"Test de flexión craneocervical y resistencia de flexores profundos.", txt:"Debilidad de los flexores profundos del cuello."}]
+};
+// banderas rojas generales de la región (preguntas sí/no)
+const KX_RED = {
+  rod:["¿Rodilla caliente, roja y con fiebre?","¿Dolor e hinchazón en la pantorrilla?"], tob:["¿Pie frío, pálido o sin pulso?","¿Dolor e hinchazón en la pantorrilla?"],
+  cad:["¿Fiebre o pérdida de peso sin causa?","¿Antecedente de cáncer?"], col:["¿Alteración para orinar u hormigueo en la zona genital (silla de montar)?","¿Fiebre, pérdida de peso o antecedente de cáncer?","¿Debilidad que avanza en las piernas?"],
+  cue:["¿Mareo, visión doble, dificultad para hablar o tragar, o caídas súbitas?","¿Torpeza en las manos o al caminar?","¿Dolor de cabeza súbito, el peor de su vida, o con fiebre?"],
+  hom:["¿Dolor en el pecho, falta de aire o dolor que aumenta con el esfuerzo (no con el brazo)?","¿Fiebre o enrojecimiento del hombro?"], codo:["¿Codo caliente y rojo?","¿Pérdida de sensibilidad o pulso tras un trauma?"],
+  mun:["¿Cambios de color o temperatura desproporcionados?","¿Herida en la palma con pérdida de movimiento de un dedo?"]
+};
+// actividades y participación (CIF)
+const KX_ACT = [["Caminar","d450","caminar"],["Subir y bajar escaleras","d4551","subir y bajar escaleras"],["Correr","d4552","correr"],["Saltar","d4553","saltar"],["Agacharse / ponerse en cuclillas","d4105","agacharse"],["Levantarse de una silla","d4104","levantarse de una silla"],["Permanecer sentado","d4153","permanecer sentado"],["Permanecer de pie","d4154","permanecer de pie"],["Arrodillarse","d4102","arrodillarse"],["Levantar y llevar objetos","d430","levantar y llevar objetos"],["Alcanzar sobre la cabeza","d4452","alcanzar objetos sobre la cabeza"],["Vestirse","d540","vestirse"],["Asearse / peinarse","d520","asearse y peinarse"],["Uso fino de la mano (escribir, abrir frascos)","d440","usar la mano en tareas finas"],["Agarrar y girar (llaves, perillas)","d445","agarrar y girar objetos"],["Conducir","d475","conducir"],["Transferencias (cama, auto)","d420","realizar transferencias"],["Dormir de corrido","b134","dormir"]];
+const KX_PART = [["Trabajo","d850","su trabajo"],["Estudios","d820","sus estudios"],["Deporte","d9201","la práctica deportiva"],["Tareas del hogar","d640","las tareas del hogar"],["Cuidado de otros (hijos, familiares)","d660","el cuidado de otros"],["Vida social y recreación","d920","actividades recreativas y sociales"],["Traslado / transporte","d470","el uso del transporte"]];
+const KX_SREG = {rod:["la rodilla","s75011"], tob:["el tobillo y pie","s7502"], cad:["la cadera","s75001"], col:["la columna lumbar","s76002"], cue:["la columna cervical","s76000"], hom:["el hombro","s7201"], codo:["el codo","s73011"], mun:["la muñeca y mano","s7302"]};
+const KX_PAIN = {cue:"b28010", col:"b28013", hom:"b28014", codo:"b28014", mun:"b28014", cad:"b28015", rod:"b28015", tob:"b28015"};
+
+const kxShort = n => String(n || "").split(" (")[0].replace(/\s*\/.*$/, "");
+const kxYes = v => v && !/^(no|ninguna?|nada|-)\b/i.test(String(v).trim());
+// ---------- análisis clínico ----------
+function kxAnalyze(f){
+  f.q = f.q || {}; f.ri = f.ri || {};
+  const d = f.d, txt = fxText(f, false) + " " + (d.dloc || "");
+  const c = cifParse(txt), E = evAnalyze(txt, c);
+  const dxL = kxDxLes(f);
+  const rk = dxL ? EV_LREG[dxL.r] : E ? E.rk : null;
+  if (!rk) return {c, E, dxL, rk:null, ranked:[], assoc:[], ri:[]};
+  const score = {}, why = {};
+  const bump = (id, s, w) => { if (!LES.some(l => l.id === id)) return; score[id] = (score[id] || 0) + s; if (w) (why[id] = why[id] || []).push(w); };
+  LES.filter(l => EV_LREG[l.r] === rk).forEach(l => bump(l.id, 0));
+  if (E && E.rk === rk) E.diff.forEach(x => bump(x.l.id, Math.max(-2, x.s) * 0.6, null) || x.why.forEach(w => (why[x.l.id] = why[x.l.id] || []).push(w)));
+  (KX_KQ[rk] || []).forEach(([id, lab, , yes, no]) => { const a = f.q[rk + "_" + id];
+    if (a === "s") Object.entries(yes).forEach(([l, w]) => bump(l, w, lab));
+    if (a === "n"){ Object.entries(yes).forEach(([l, w]) => { if (w >= 3) bump(l, -w * 0.4); }); Object.entries(no || {}).forEach(([l, w]) => bump(l, w, "no pudo apoyar")); } });
+  const age = +d.edad || null;
+  if (age){ Object.keys(score).forEach(id => { if (EV_YOUNG[id] && age >= 18) bump(id, -5); if (EV_OLD.test(id)) bump(id, age >= 50 ? 1 : -1); }); }
+  if (/diabet|tiroid/.test(norm(d.enf || "")) && rk === "hom") bump("capsulitis", 1.5, "diabetes / tiroides");
+  const surgAll = /post ?operatori|\bpop\b|operad|cirugia|reconstruc|protesis|artroplast|artroscop|osteosintesis/.test(norm((d.dx || "") + " " + (d.motivo || "")));
+  Object.keys(score).forEach(id => { if (EV_POST.test(id) && !surgAll) bump(id, -6); });
+  // tests especiales registrados
+  Object.entries(f.sp || {}).forEach(([tid, r]) => { if (!r) return; Object.keys(score).forEach(id => { if ((EV_LES[id] || []).includes(tid)){ if (r === "+") bump(id, 3, "test positivo: " + EVT[tid].n); else if (EVT[tid] && /D|A/.test(EVT[tid].u)) bump(id, -2); } }); });
+  if (dxL) bump(dxL.id, 6, "diagnóstico médico");
+  const ranked = Object.entries(score).sort((a, b) => b[1] - a[1]).map(([id, s]) => ({l:LES.find(x => x.id === id), s, why:[...new Set(why[id] || [])].filter(w => !/coincide con el diagn/.test(w))}));
+  const assoc = dxL ? (KX_ASSOC[dxL.id] || []).map(([id, r]) => ({l:LES.find(x => x.id === id), r, s:score[id] || 0})).filter(x => x.l).sort((a, b) => b.s - a.s) : [];
+  const ri = (KX_RI[rk] || []).map(x => { const pos = x.t.some(t => f.sp[t] === "+"); const st = f.ri[x.id] || (pos ? "p" : f.q["ri_" + x.id] === "s" ? "s" : ""); return {...x, st, pos}; });
+  return {c, E, dxL, rk, ranked, assoc, ri, surg:surgAll};
+}
+// ---------- vista: razonamiento clínico (dentro de la ficha) ----------
+const kxYN = (key, val) => `<span class="kq-b">${[["s","Sí"],["n","No"]].map(([v, l]) => `<button type="button" data-kq="${key}|${v}" class="${val === v ? "on " + v : ""}">${l}</button>`).join("")}</span>`;
+const kxSP = (id, f) => `<div class="fx-sp">${evTest(id, false)}<div class="fx-pm">${["+","−"].map(v => `<button type="button" data-sp="${id}|${v}" class="${f.sp[id] === v ? "on" : ""}">${v === "+" ? "Positivo" : "Negativo"}</button>`).join("")}</div></div>`;
+function fxGuideHtml(){
+  const f = fxSt.f; f.q = f.q || {}; f.ri = f.ri || {};
+  if (!(f.d.motivo || f.d.dloc || f.d.dx)) return `<p class="muted">Completa el motivo de consulta, el diagnóstico médico o la localización del dolor. La app te irá guiando con las preguntas clave, los segmentos a evaluar y los tests especiales.</p>`;
+  const K = kxAnalyze(f);
+  if (!K.rk) return `<p class="muted">No reconocí la región. Escribe dónde le duele (por ejemplo «dolor en la rodilla derecha») o el diagnóstico médico.</p>`;
+  const R = EV_REG[K.rk], sg = fxSegsSuggest(f);
+  const all = Object.keys(FSEG);
+  const dxBox = f.d.dx ? `<div class="kx-dx ${K.dxL ? "ok" : "warn"}"><b>Diagnóstico médico:</b> ${esc(f.d.dx)} → ${K.dxL ? `<b>${esc(K.dxL.n)}</b>` : "no lo reconocí en el banco de lesiones"}
+      <label class="kx-sel">${K.dxL ? "¿No es correcto? " : "Elígelo: "}<select id="kxDxl"><option value="">${f.dxl ? "Detectar automáticamente" : "—"}</option>${LES.slice().sort((a, b) => a.n.localeCompare(b.n, "es")).map(l => `<option value="${l.id}"${f.dxl === l.id ? " selected" : ""}>${esc(l.n)}</option>`).join("")}</select></label></div>` : "";
+  const kq = (KX_KQ[K.rk] || []);
+  const kqHtml = `<div class="kq-list">${kq.map(([id, , q]) => `<div class="kq"><span>${esc(q)}</span>${kxYN(K.rk + "_" + id, f.q[K.rk + "_" + id])}</div>`).join("")}</div>`;
+  const red = (KX_RED[K.rk] || []).map((q, i) => `<div class="kq red"><span>🚩 ${esc(q)}</span>${kxYN("red" + K.rk + i, f.q["red" + K.rk + i])}</div>`).join("");
+  const redOn = (KX_RED[K.rk] || []).some((q, i) => f.q["red" + K.rk + i] === "s");
+  const riHtml = K.ri.map(x => `<div class="ri ${x.st === "c" ? "ri-ok" : x.st === "d" ? "ri-no" : x.st ? "ri-sos" : ""}"><div class="ri-h"><b>${esc(FSEG[x.seg])} → ${esc(x.h)}</b><span class="ri-st">${x.st === "c" ? "Confirmada" : x.st === "d" ? "Descartada" : x.st ? "Sospecha" : ""}</span></div>
+      <p class="why">${esc(x.why)}</p><div class="kq"><span>${esc(x.q)}</span>${kxYN("ri_" + x.id, f.q["ri_" + x.id])}</div>
+      ${x.st && x.st !== "d" || f.q["ri_" + x.id] === "s" ? `<p><b>Examina:</b> ${esc(x.ex)}</p><div class="ev-tests">${x.t.map(t => kxSP(t, f)).join("")}</div>` : `<p class="muted">Si responde que sí, se agrega ${esc(FSEG[x.seg])} al examen y se muestran los tests.</p>`}
+      <div class="kq"><span>Conclusión tras el examen</span><span class="kq-b">${[["c","Confirmada"],["d","Descartada"]].map(([v, l]) => `<button type="button" data-ri="${x.id}|${v}" class="${f.ri[x.id] === v ? "on " + (v === "c" ? "s" : "n") : ""}">${l}</button>`).join("")}</span></div></div>`).join("");
+  const testsOf = (id, n) => (EV_LES[id] || []).slice(0, n || 4).map(t => kxSP(t, f)).join("");
+  let testsHtml;
+  if (K.dxL){
+    const post = EV_POST.test(K.dxL.id);
+    const others = K.ranked.filter(x => x.l.id !== K.dxL.id && !K.assoc.some(a => a.l.id === x.l.id) && x.s >= 3).slice(0, 2);
+    testsHtml = `<div class="ev-les kx-main"><div class="ev-les-h"><span class="n">1</span><div><b>Confirmar y valorar: ${esc(K.dxL.n)}</b><small>Diagnóstico médico. ${post ? "Posoperatorio: no hagas tests de estrés sobre la estructura reparada sin autorización del equipo; prioriza edema, rango, activación y fuerza." : "Los tests confirman la lesión y muestran su estado actual (dolor, laxitud, función)."}</small></div><button class="b2 sm" data-les="${esc(K.dxL.id)}">Protocolo →</button></div><div class="ev-tests">${post ? "" : testsOf(K.dxL.id, 5)}</div></div>
+      ${K.assoc.length ? `<h4 class="ev-h">Lesiones asociadas a descartar</h4>${K.assoc.slice(0, 4).map((a, i) => `<div class="ev-les"><div class="ev-les-h"><span class="n">${i + 2}</span><div><b>${esc(a.l.n)}</b><small>${esc(a.r)}${(K.ranked.find(x => x.l.id === a.l.id) || {why:[]}).why.filter(w => w !== "diagnóstico médico").length ? " · Por: " + esc(K.ranked.find(x => x.l.id === a.l.id).why.join(", ")) : ""}</small></div></div><div class="ev-tests">${testsOf(a.l.id, 3)}</div></div>`).join("")}` : ""}
+      ${others.length ? `<h4 class="ev-h">Otras hipótesis según las respuestas</h4>${others.map(x => `<div class="ev-les"><div class="ev-les-h"><span class="n">?</span><div><b>${esc(x.l.n)}</b><small>Por: ${esc(x.why.join(", "))}</small></div></div><div class="ev-tests">${testsOf(x.l.id, 3)}</div></div>`).join("")}` : ""}`;
+  } else {
+    const top = K.ranked.filter(x => x.s > -2).slice(0, 4);
+    const answered = kq.some(([id]) => f.q[K.rk + "_" + id]);
+    testsHtml = `${answered ? "" : `<p class="kx-hint">Responde primero las preguntas clave: con ellas la app ordena las hipótesis y elige los tests especiales correctos.</p>`}
+      ${top.map((x, i) => `<div class="ev-les"><div class="ev-les-h"><span class="n">${i + 1}</span><div><b>${esc(x.l.n)}</b>${x.why.length ? `<small>Por: ${esc(x.why.join(", "))}</small>` : ""}</div><button class="b2 sm" data-les="${esc(x.l.id)}">Protocolo →</button></div><div class="ev-tests">${testsOf(x.l.id, i === 0 ? 5 : 3)}</div></div>`).join("")}`;
+  }
+  return `
+    ${dxBox}
+    <div class="kx-step"><h4>1 · Preguntas clave de ${esc(R.n.toLowerCase())}</h4><p class="muted">Pregúntalas al paciente. Cada respuesta cambia las hipótesis y los tests sugeridos.</p>${kqHtml}
+      <details class="fx-help"${redOn ? " open" : ""}><summary>🚩 Banderas rojas (si alguna es «Sí», deriva antes de tratar)</summary>${red}<p class="muted">${esc(R.red)}</p></details></div>
+    <div class="kx-step"><h4>2 · ¿Viene de otro segmento? (interdependencia regional)</h4><p class="muted">El cuerpo funciona en cadena: el origen o lo que mantiene el problema puede estar en otro segmento. Pregunta, examina y marca tu conclusión; lo confirmado entra al diagnóstico y al tratamiento.</p>${riHtml}</div>
+    <div class="kx-step"><h4>3 · Segmentos a evaluar</h4><div class="fx-segs"><div class="rchips">${all.map(s => `<button type="button" class="rchip${f.segs.includes(s) ? " on" : ""}${sg.main.includes(s) ? " sug" : sg.extra.includes(s) ? " sug2" : ""}" data-seg="${s}">${esc(FSEG[s])}${sg.main.includes(s) ? " ★" : sg.extra.includes(s) ? " +" : ""}</button>`).join("")}</div>
+      <p class="muted">★ segmento principal · + segmentos relacionados que conviene revisar. Solo se muestran las tablas de ROM, fuerza y pruebas funcionales de los segmentos marcados.</p></div></div>
+    <div class="kx-step"><h4>4 · Tests especiales</h4><p class="muted">Marca el resultado: se usa para el diagnóstico y el tratamiento.</p><div class="ev-diff">${testsHtml}</div></div>`;
+}
+function fxSegsSuggest(f){
+  const K = kxAnalyze(f);
+  const main = K.rk ? [K.rk] : [];
+  const extra = [...new Set(K.ri.filter(x => x.st !== "d").map(x => x.seg))].filter(s => !main.includes(s));
+  return {E:K.E, K, main, extra};
+}
+function fxGuideBind(root){
+  const f = fxSt.f;
+  root.querySelectorAll("[data-seg]").forEach(b => b.addEventListener("click", () => { const s = b.dataset.seg; f.segs = f.segs.includes(s) ? f.segs.filter(x => x !== s) : [...f.segs, s]; fxSave(); fxRenderEdit(true); }));
+  root.querySelectorAll("[data-sp]").forEach(b => b.addEventListener("click", () => { const [id, v] = b.dataset.sp.split("|"); f.sp[id] = f.sp[id] === v ? "" : v; fxSave(); fxGuideRefresh(); }));
+  root.querySelectorAll("[data-kq]").forEach(b => b.addEventListener("click", () => { const [id, v] = b.dataset.kq.split("|"); f.q[id] = f.q[id] === v ? "" : v;
+    if (id.startsWith("ri_") && v === "s"){ const x = Object.values(KX_RI).flat().find(r => "ri_" + r.id === id); if (x && !f.segs.includes(x.seg)){ f.segs.push(x.seg); fxSave(); toast(`Se agregó ${FSEG[x.seg]} al examen físico`); return fxRenderEdit(true); } }
+    fxSave(); fxGuideRefresh(); }));
+  root.querySelectorAll("[data-ri]").forEach(b => b.addEventListener("click", () => { const [id, v] = b.dataset.ri.split("|"); f.ri[id] = f.ri[id] === v ? "" : v;
+    const x = Object.values(KX_RI).flat().find(r => r.id === id); if (f.ri[id] === "c" && x && !f.segs.includes(x.seg)){ f.segs.push(x.seg); fxSave(); return fxRenderEdit(true); }
+    fxSave(); fxGuideRefresh(); }));
+  root.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.open)));
+  root.querySelectorAll("[data-les]").forEach(b => b.addEventListener("click", () => { lesSt.ph = 0; go("les:" + b.dataset.les); }));
+  const s = root.querySelector("#kxDxl"); if (s) s.addEventListener("change", () => { f.dxl = s.value; fxSave(); fxRenderEdit(true); });
+}
+function fxGuideRefresh(){ const g = $("fxG"); if (!g) return; g.innerHTML = fxGuideHtml(); fxGuideBind(g); kxCifRefresh(); }
+// ---------- diagnóstico kinesiológico según la CIF ----------
+function kxCif(f, withExam){
+  const d = f.d, K = kxAnalyze(f), side = /der/.test(norm(d.lado || "")) ? " derecha" : /izq/.test(norm(d.lado || "")) ? " izquierda" : /bilat/.test(norm(d.lado || "")) ? " bilateral" : "";
+  const sideM = side ? side.replace(/a$/, "o") : "";
+  const fem = /fem/.test(norm(d.sexo || ""));
+  const codes = [], miss = [];
+  const add = (dom, txt, code) => codes.push([dom, txt, code || ""]);
+  const rk = K.rk;
+  // estructura
+  const best = (() => { let b = null; K.ranked.forEach(x => { const pos = (EV_LES[x.l.id] || []).filter(t => f.sp[t] === "+").length; if (pos && (!b || pos > b.p)) b = {l:x.l, p:pos}; }); return b && b.l; })();
+  const lesS = K.dxL || (withExam ? best : null);
+  const SR = rk ? KX_SREG[rk] : null; const sd2 = ["col","cue"].includes(rk) ? "" : side;
+  const str = [];
+  if (SR && lesS){ const regName = SR[0].replace(/^(la|el) /, ""); str.push(`alteración de la estructura de ${SR[0]}${/^la /.test(SR[0]) ? sd2 : sd2.replace(/a$/, "o")} (${kxShort(lesS.n)})`); add("Estructura corporal", `${regName}${sd2}: ${kxShort(lesS.n)}`, SR[1]); }
+  if (K.surg && d.dx) { str.push("en etapa posoperatoria"); }
+  // funciones
+  const fun = [];
+  const tipo = (d.dtipo || []).length ? " de tipo " + d.dtipo.join(" y ").toLowerCase() : "";
+  if (d.dloc || d.ena_a){ const p = `dolor${tipo}${d.dloc ? " en " + d.dloc.replace(/\.$/, "") : ""}${d.ena_a ? ` (ENA ${d.ena_a}/10${d.ena_max ? `, máxima ${d.ena_max}/10` : ""})` : ""}`; fun.push(p); add("Funciones corporales", p, rk ? KX_PAIN[rk] : "b280"); } else miss.push("dolor (localización y ENA)");
+  if (/^s/i.test(d.dirr || "")){ const p = `dolor irradiado${d.dirrw ? " hacia " + d.dirrw : ""}`; fun.push(p); add("Funciones corporales", p, "b2804"); }
+  if ((d.dtipo || []).some(x => /electr|quem/i.test(x)) || ["cue_bra","mun_noc","codo_hor","tob_que","cad_que","col_pie"].some(k => f.q[k] === "s")){ fun.push("alteración sensitiva (parestesias)"); add("Funciones corporales", "Parestesias / alteración sensitiva", "b265"); }
+  if (/despierta|noche/.test(norm(d.dmn || ""))){ fun.push("alteración del sueño por dolor"); add("Funciones corporales", "Sueño interrumpido por dolor", "b134"); }
+  const inst = ["rod_fal","rod_rot","hom_lux","hom_lax","tob_rec"].some(k => f.q[k] === "s");
+  if (inst){ fun.push("sensación de inestabilidad articular"); add("Funciones corporales", "Inestabilidad articular", "b715"); }
+  if (/^s/i.test(d.rig || "") || ["rod_oa","cue_oa","mun_oa","hom_rig","cad_cal"].some(k => f.q[k] === "s")){ fun.push("rigidez articular"); add("Funciones corporales", "Rigidez articular", "b7800"); }
+  if (withExam){
+    const sides = fxSide(f) ? [fxSide(f)] : ["D","I"];
+    const rom = [], mmt = [], mot = [];
+    FROM.forEach(r => { if (!f.segs.includes(r[1])) return; const v = f.rom[r[0]] || {}; let w = null;
+      (r[7] === "mid" ? ["D"] : sides).forEach(sd => { const val = v["a" + sd] !== undefined && v["a" + sd] !== "" ? v["a" + sd] : v["p" + sd]; const e = romEval(r, val); if (e && e.c !== "ok" && (!w || (e.pc ?? 0) < (w.pc ?? 0))) w = e; });
+      if (w && r[7] !== "q") rom.push(`${r[6]} (${w.s.replace(/^\d+% · /, "").toLowerCase()})`); });
+    if (rom.length){ fun.push("disminución del rango de movimiento de " + kxList(rom)); add("Funciones corporales", "Movilidad articular: " + rom.join("; "), "b710"); }
+    FMMT.forEach(m => { if (!f.segs.includes(m[1])) return; const v = f.mmt[m[0]] || {}; const a = gradeN(v.d), b = gradeN(v.i); const sd = fxSide(f);
+      const aff = sd === "D" ? a : sd === "I" ? b : Math.min(a ?? 9, b ?? 9), oth = sd === "D" ? b : sd === "I" ? a : null;
+      if (aff != null && aff !== 9 && (aff <= 4 || (oth != null && oth - aff >= 0.6))) mmt.push(`${m[4]} (${sd === "I" ? v.i : sd === "D" ? v.d : (a <= (b ?? 9) ? v.d : v.i)}/5)`); });
+    if (mmt.length){ fun.push("disminución de la fuerza en la " + kxList(mmt)); add("Funciones corporales", "Fuerza muscular: " + mmt.join("; "), "b730"); }
+    FFUN.forEach(t => { if (!t[1].split(" ").some(s => f.segs.includes(s))) return; const o = (f.fun[t[0]] || {}).o || []; if (o.length) mot.push(`${t[2].toLowerCase()}: ${o.join(", ").toLowerCase()}`); });
+    if (mot.length){ fun.push("alteración del control motor (" + mot.join("; ") + ")"); add("Funciones corporales", "Control del movimiento: " + mot.join("; "), "b760"); }
+    if (kxYes(d.palp_edema) || kxYes(d.insp_hin)){ fun.push("edema"); add("Funciones corporales", "Edema", ""); }
+    if (kxYes(d.palp_pg)){ fun.push(`puntos gatillo en ${d.palp_pg}`); add("Funciones corporales", "Puntos gatillo: " + d.palp_pg, "b780"); }
+    if (!rom.length && !mmt.length && !mot.length) miss.push("examen físico (ROM, fuerza o pruebas funcionales)");
+  }
+  // interdependencia confirmada
+  const riC = K.ri.filter(x => x.st === "c");
+  const riTxt = riC.length ? `, asociado a ${kxList(riC.map(x => x.h.charAt(0).toLowerCase() + x.h.slice(1) + (norm(x.h).includes(norm(FSEG[x.seg]).split(" ")[0]) ? "" : " (" + FSEG[x.seg].toLowerCase() + ")")))} (interdependencia regional)` : "";
+  riC.forEach(x => add("Funciones corporales", "Interdependencia regional: " + x.h, ""));
+  // actividades
+  const acts = (d.acts || []).map(a => KX_ACT.find(x => x[0] === a)).filter(Boolean);
+  const actTxt = acts.filter(a => a[1] !== "b134").map(a => a[2]);
+  const ctxt = norm([d.avd, d.dgat].join(" "));
+  CIF_ACT.forEach(([code, rx, label]) => { if (rx.test(ctxt) && !acts.some(a => a[1] === code)){ actTxt.push(label.toLowerCase()); acts.push([label, code]); } });
+  if (acts.some(a => a[1] === "b134") && !fun.includes("alteración del sueño por dolor")){ fun.push("alteración del sueño por dolor"); add("Funciones corporales", "Sueño interrumpido por dolor", "b134"); }
+  acts.filter(a => a[1] !== "b134").forEach(a => add("Actividad", a[0], a[1]));
+  if (!actTxt.length) miss.push("actividades que le cuestan");
+  // participación
+  const parts = (d.parts || []).map(p => KX_PART.find(x => x[0] === p)).filter(Boolean);
+  const partTxt = parts.map(p => p[2] + (p[1] === "d9201" && d.dep ? ` (${d.dep})` : p[1] === "d850" && d.ocup ? ` (${d.ocup})` : ""));
+  CIF_PART.forEach(([code, rx, label]) => { if (rx.test(norm(d.part || "")) && !parts.some(p => p[1] === code)){ partTxt.push(label.toLowerCase()); parts.push([label, code]); } });
+  parts.forEach(p => add("Participación", p[0], p[1]));
+  if (!partTxt.length) miss.push("restricción en la participación (trabajo, estudio, deporte…)");
+  // factores personales
+  const per = [];
+  if (d.edad) per.push(`${d.edad} años`); else miss.push("edad");
+  if (d.ocup) per.push(d.ocup);
+  if (d.actprev) per.push(`nivel de actividad previo ${d.actprev.toLowerCase()}`); else miss.push("nivel de actividad previo");
+  if (d.dep) per.push(`practica ${d.dep}`);
+  if (d.motiv) per.push(`motivación ${d.motiv.toLowerCase()}`);
+  if (d.miedo && !/^no/i.test(d.miedo)) per.push(`${d.miedo.toLowerCase()} miedo al movimiento`); else if (!d.miedo) miss.push("miedo al movimiento / creencias");
+  if (d.animo && !/^bien/i.test(d.animo)) per.push(d.animo.toLowerCase());
+  if (d.expect) per.push(`expectativa: ${d.expect.replace(/\.$/, "")}`);
+  if (/fuma|tabaco|cigarr/.test(norm(d.hab || "")) && !/no fuma/.test(norm(d.hab || ""))) per.push("tabaquismo");
+  per.forEach(p => add("Factores personales", p, ""));
+  // factores ambientales
+  const fac = [], bar = [];
+  if (kxYes(d.redes)){ fac.push(`apoyo de ${d.redes.replace(/\.$/, "")}`); add("Facilitador", "Red de apoyo: " + d.redes, "e310"); } else if (d.redes) { bar.push("sin red de apoyo"); add("Barrera", "Sin red de apoyo", "e310"); } else miss.push("redes de apoyo");
+  if (/sin|no hay|ascensor no/.test(norm(d.esc || "")) && /^si/i.test(norm(d.esc || ""))){ bar.push(`escaleras en su vivienda sin baranda o sin ascensor${d.viv ? " (" + d.viv + ")" : ""}`); add("Barrera", "Escaleras en la vivienda", "e155"); }
+  else if (/^si/i.test(norm(d.esc || ""))){ fac.push("vivienda con baranda en las escaleras"); add("Facilitador", "Escaleras con baranda", "e155"); }
+  else if (!d.esc && !d.viv) miss.push("vivienda (escaleras, pisos)");
+  if (kxYes(d.ayudas)){ fac.push(`uso de ${d.ayudas}`); add("Facilitador", "Ayudas técnicas: " + d.ayudas, "e120"); }
+  if (/^s/i.test(d.gym || "")){ fac.push("acceso a implementos para ejercitarse"); add("Facilitador", "Acceso a implementos / gimnasio", "e140"); }
+  if (/alta/i.test(d.trabdem || "")){ bar.push("trabajo con alta exigencia física"); add("Barrera", "Exigencia física laboral alta", "e590"); }
+  if (kxYes(d.farm)){ fac.push("tratamiento farmacológico"); add("Facilitador", "Fármacos: " + d.farm, "e1101"); }
+  if (d.trans) add(/(micro|metro|bus|transporte publico|locomoc)/.test(norm(d.trans)) && ["cad","rod","tob","col"].includes(rk) ? "Barrera" : "Facilitador", "Traslado: " + d.trans, "e540");
+  if (d.fac){ fac.push(d.fac.replace(/\.$/, "")); add("Facilitador", d.fac, ""); }
+  if (d.bar){ bar.push(d.bar.replace(/\.$/, "")); add("Barrera", d.bar, ""); }
+  fac.push("acceso a atención kinesiológica"); add("Facilitador", "Profesionales de la salud (kinesiología)", "e355");
+  // texto
+  const usu = fem ? "Usuaria" : /masc/.test(norm(d.sexo || "")) ? "Usuario" : "Usuario/a";
+  const evol = d.evol ? `, ${d.evol.replace(/ \(.*\)/, "").toLowerCase()} de evolución` : d.fecha ? `, desde ${d.fecha}` : "";
+  const dx = d.dx ? `, con diagnóstico médico de ${d.dx.replace(/\.$/, "")}` : K.ranked[0] && rk ? `, sin diagnóstico médico (hipótesis kinesiológica: ${kxShort(K.ranked[0].l.n).toLowerCase()})` : "";
+  if (!d.dx && !d.motivo) miss.push("diagnóstico médico o motivo de consulta");
+  let t = `${usu}${d.edad ? ` de ${d.edad} años` : ""}${d.ocup ? `, ${d.ocup.replace(/\.$/, "")}` : ""}${dx}${evol}, que presenta`;
+  const sf = [];
+  if (str.length) sf.push(`a nivel de estructura corporal ${str.join(", ")}`);
+  if (fun.length) sf.push(`a nivel de funciones corporales ${kxList(fun)}${riTxt}`);
+  else if (!withExam) sf.push("deficiencias de función a precisar en el examen físico");
+  t += " " + (sf.length ? sf.join(" y ") : "deficiencias a precisar en la evaluación");
+  t += actTxt.length ? `, lo que genera limitación en actividades como ${kxList([...new Set(actTxt)])}` : "";
+  t += partTxt.length ? `${actTxt.length ? "" : ", lo que genera"} y restricción en la participación en ${kxList([...new Set(partTxt)])}` : "";
+  t += ".";
+  if (per.length) t += ` Como factores personales destacan: ${kxList(per)}.`;
+  if (fac.length || bar.length) t += ` Como factores ambientales${fac.length ? `, facilitadores: ${kxList(fac)}` : ""}${bar.length ? `${fac.length ? "; " : ", "}barreras: ${kxList(bar)}` : ""}.`;
+  return {t, codes, miss:[...new Set(miss)], K};
+}
+const kxList = a => a.length <= 1 ? (a[0] || "") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
+function kxCifHtml(f, withExam, compact){
+  const X = kxCif(f, withExam);
+  const doms = ["Estructura corporal","Funciones corporales","Actividad","Participación","Factores personales","Facilitador","Barrera"];
+  return `<div class="kx-cif"><p class="kx-cif-t">${esc(X.t)}</p>
+    ${X.miss.length && !compact ? `<p class="kx-miss"><b>Para completar el diagnóstico falta:</b> ${X.miss.map(m => `<span>${esc(m)}</span>`).join("")}</p>` : ""}
+    <details class="fx-help"><summary>Ver por dominios de la CIF (${X.codes.length})</summary><table class="fx-t kx-codes"><tr><th>Dominio</th><th>Hallazgo</th><th>Código</th></tr>${doms.map(dm => X.codes.filter(c => c[0] === dm).map(c => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join("")).join("")}</table></details></div>`;
+}
+function kxCifRefresh(){ const b = $("fxCif"); if (!b || !fxSt.f) return; const has = FROM.some(r => fxSt.f.segs.includes(r[1]) && fxSt.f.rom[r[0]] && Object.values(fxSt.f.rom[r[0]]).some(Boolean)) || Object.keys(fxSt.f.mmt || {}).length;
+  b.innerHTML = `<p class="muted">${has ? "Incluye los hallazgos del examen físico." : "Provisional, con la anamnesis. Se completa automáticamente al registrar el examen físico."}</p>` + kxCifHtml(fxSt.f, true); }
+// ---------- anamnesis ampliada: actividades, participación y contexto ----------
+function kxCtxHtml(){
+  const f = fxSt.f, d = f.d;
+  const chk = (p, arr) => `<div class="fx-obs kx-chk">${arr.map(([l]) => `<label><input type="checkbox" data-fc="${p}" value="${esc(l)}"${(d[p.split(".")[1]] || []).includes(l) ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>`;
+  return `<h4>Actividades que le cuesta realizar</h4>${chk("d.acts", KX_ACT)}
+    <h4>Participación restringida</h4>${chk("d.parts", KX_PART)}
+    <h4>Factores personales</h4><div class="fx-grid">
+      <label class="fx-f"><span>Tiempo de evolución</span>${fSel("d.evol", ["","Menos de 2 semanas (agudo)","2 a 6 semanas (subagudo)","6 semanas a 3 meses","Más de 3 meses (persistente)"])}</label>
+      <label class="fx-f"><span>Nivel de actividad previo</span>${fSel("d.actprev", ["","Sedentario","Activo (camina, actividad ligera)","Deportista recreativo","Deportista competitivo"])}</label>
+      <label class="fx-f"><span>¿Tiene miedo a mover o cargar la zona?</span>${fSel("d.miedo", ["","No","Algo de","Mucho"])}</label>
+      <label class="fx-f"><span>Motivación con la terapia</span>${fSel("d.motiv", ["","Alta","Media","Baja"])}</label>
+      <label class="fx-f"><span>Estado de ánimo / estrés</span>${fSel("d.animo", ["","Bien","Estrés o ansiedad","Ánimo bajo","Duerme mal"])}</label>
+      <label class="fx-f"><span>Rigidez articular</span>${fSel("d.rig", ["","No","Sí, matinal < 30 min","Sí, matinal > 30 min"])}</label>
+      ${fIn("d.expect","¿Qué cree que tiene y qué espera de la terapia?","Ej.: cree que es grave; espera volver a jugar","ta")}</div>
+    <h4>Factores ambientales</h4><div class="fx-grid">
+      <label class="fx-f"><span>Escaleras en su casa</span>${fSel("d.esc", ["","No","Sí, con baranda o ascensor","Sí, sin baranda / sin ascensor"])}</label>
+      <label class="fx-f"><span>Exigencia física del trabajo</span>${fSel("d.trabdem", ["","Baja (oficina)","Moderada","Alta (carga, de pie)","No trabaja"])}</label>
+      <label class="fx-f"><span>Acceso a implementos o gimnasio</span>${fSel("d.gym", ["","Sí","No"])}</label>
+      ${fIn("d.ayudas","Ayudas técnicas","Ej.: muletas, bastón, órtesis")}${fIn("d.fac","Otros facilitadores")}${fIn("d.bar","Otras barreras")}</div>`;
+}
+// ---------- tratamiento (ficha y página de la persona) ----------
+function kxTreatData(f){
+  const K = kxAnalyze(f);
+  let text = fxText(f, true);
+  K.ri.filter(x => x.st === "c" && x.txt).forEach(x => text += " " + x.txt);
+  let best = null; LES.forEach(l => { if (K.rk && EV_LREG[l.r] !== K.rk) return; if (EV_POST.test(l.id) && !K.surg) return; let s = 0; (EV_LES[l.id] || []).forEach(id => { if (f.sp[id] === "+") s += 3; if (f.sp[id] === "−" && EVT[id] && EVT[id].u === "D") s -= 2; }); if (K.dxL && l.id === K.dxL.id) s += 0.5; if (s > 0 && (!best || s > best.s)) best = {l, s}; });
+  if (best && K.dxL && best.l.id !== K.dxL.id && best.s < 3.5) best = null;
+  const les = best ? best.l : K.dxL || null;
+  const bg = norm([f.d.enf, f.d.farm, f.d.cir, f.d.hab].join(" ")).replace(/\bno (fuma|bebe|toma)\w*/g, "");
+  const contra = FX_CONTRA.filter(([rx]) => rx.test(bg));
+  const F = fxFindings(f);
+  const riC = K.ri.filter(x => x.st === "c");
+  const summary = `<section class="cif-card"><h3>Diagnóstico kinesiológico (CIF)</h3>${kxCifHtml(f, true, true)}</section>
+    <section class="cif-card"><h3>Resumen de hallazgos</h3>${F.hum.length || f.d.dloc || riC.length ? `<ul>${f.d.dloc ? `<li>Dolor: ${esc(f.d.dloc)}${f.d.ena_a ? ` · ENA ${esc(f.d.ena_a)}/10` : ""}</li>` : ""}${F.hum.map(h => `<li>${esc(h)}</li>`).join("")}${riC.map(x => `<li>Origen/compensación en ${esc(FSEG[x.seg].toLowerCase())}: ${esc(x.h)} (confirmado)</li>`).join("")}</ul>` : "<p class='muted'>Aún no hay hallazgos alterados en el examen físico.</p>"}
+    ${les ? `<p><b>${best ? "Lesión más compatible con los tests positivos" : "Diagnóstico médico"}:</b> ${esc(les.n)}</p>` : ""}${contra.length ? `<p><b>Antecedentes a considerar:</b></p><ul>${contra.map(c => `<li>${esc(c[1])}</li>`).join("")}</ul>` : ""}
+    ${riC.length ? `<p class="muted">El tratamiento incluye el segmento de origen o compensación confirmado, no solo la zona del dolor.</p>` : ""}</section>`;
+  return {text, les, contra, summary};
+}
+function fxTreat(scroll){
+  const f = fxSt.f; if (!f.segs.length){ const sg = fxSegsSuggest(f); f.segs = sg.main; }
+  f.treated = true; fxSave();
+  const T = kxTreatData(f);
+  cifRun(scroll, {text:T.text, target:"fxR", les:T.les, summary:T.summary, contra:T.contra, who:f.d.nombre || ""});
+}
+// ---------- personas: página con Evaluación y Tratamiento ----------
+const perSt = {tab:"ev", fx:null};
+function kxFichasOf(name){ const n = norm(name || ""); return n ? fxList().filter(x => norm(x.f.d.nombre || "") === n) : []; }
+function kxOpenFicha(id, f){ fxSt.id = id; fxSt.f = JSON.parse(JSON.stringify(f)); ["d","rom","mmt","fun","sp","pos","q","ri"].forEach(k => fxSt.f[k] = fxSt.f[k] || {}); fxSt.f.segs = fxSt.f.segs || []; cifSt.tab = "fic"; go("cif"); }
+async function kxNewFicha(name, base){
+  const id = "ficha:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), f = fxNew();
+  f.d.nombre = name === NOWHO ? "" : name;
+  if (base){ ["edad","sexo","ocup","enf","farm","cir","lesant","dep","hab","viv","vive","trans","redes","actprev","esc","trabdem","gym","ayudas"].forEach(k => { if (base.d[k]) f.d[k] = base.d[k]; }); ["motivo","mec","dx","fecha","lado","obj"].forEach(k => { if (base.d[k]) f.d[k] = base.d[k]; }); f.dxl = base.dxl; f.segs = (base.segs || []).slice(); }
+  if (canWrite) await save(id, {ficha:1, upd:Date.now(), f});
+  kxOpenFicha(id, f);
+}
+function renderPerson(){
+  const name = String(view).slice(4), g = people();
+  const key = Object.keys(g).find(k => k === name) || Object.keys(g).find(k => norm(k) === norm(name)) || name;
+  const days = g[key] || [];
+  const F = kxFichasOf(key === NOWHO ? "" : key);
+  const cur = F.find(x => x.id === perSt.fx) || F[0];
+  if (!F.length && !days.length){ view = "home"; return renderHome(); }
+  $("main").innerHTML = `<div class="page-h"><div><h2><span class="per-ini">${esc(initials(key))}</span>${esc(key)}</h2><p class="crumb"><button data-nav="home">Inicio</button> › Personas › ${esc(key)}</p></div></div>
+    <div class="ev-tabs" role="tablist"><button role="tab" data-pt="ev" aria-selected="${perSt.tab === "ev"}">🩺 Evaluación</button><button role="tab" data-pt="tr" aria-selected="${perSt.tab === "tr"}">🏋️ Tratamiento</button></div>
+    <div id="perBody"></div>`;
+  $("main").querySelectorAll("[data-pt]").forEach(b => b.addEventListener("click", () => { perSt.tab = b.dataset.pt; renderPerson(); }));
+  const B = $("perBody");
+  if (perSt.tab === "ev"){
+    if (!cur){ B.innerHTML = `<section class="cif-card"><h3>Aún no tiene ficha clínica</h3><p>Crea su ficha para registrar la anamnesis, el examen físico y obtener el diagnóstico kinesiológico según la CIF.</p>${canWrite ? `<div class="row-btns"><button class="b1" id="perNew">+ Crear ficha clínica</button></div>` : ""}</section>`; }
+    else {
+      const f = cur.f, d = f.d; ["rom","mmt","fun","sp","pos","q","ri"].forEach(k => f[k] = f[k] || {}); f.segs = f.segs || []; d.acts = d.acts || []; d.parts = d.parts || [];
+      const Fd = fxFindings(f), K = kxAnalyze(f);
+      const row = (l, v) => v ? `<tr><th>${esc(l)}</th><td>${esc(Array.isArray(v) ? v.join(", ") : v)}</td></tr>` : "";
+      const pos = Object.entries(f.sp || {}).filter(([, r]) => r === "+").map(([id]) => EVT[id] ? EVT[id].n : id);
+      const neg = Object.entries(f.sp || {}).filter(([, r]) => r === "−").map(([id]) => EVT[id] ? EVT[id].n : id);
+      B.innerHTML = `
+      ${F.length > 1 ? `<div class="rchips per-fx">${F.map(x => `<button class="rchip${x.id === cur.id ? " on" : ""}" data-pfx="${esc(x.id)}">${esc(new Date(x.f.created || x.upd).toLocaleDateString("es-CL"))}</button>`).join("")}</div>` : ""}
+      <section class="cif-card"><h3>Diagnóstico kinesiológico (CIF)</h3>${kxCifHtml(f, true)}</section>
+      <section class="cif-card"><h3>Anamnesis</h3><table class="fx-t per-t">${row("Edad / sexo", [d.edad ? d.edad + " años" : "", d.sexo].filter(Boolean).join(" · "))}${row("Ocupación", d.ocup)}${row("Motivo de consulta", d.motivo)}${row("Mecanismo", d.mec)}${row("Diagnóstico médico", d.dx + (K.dxL ? " → " + K.dxL.n : ""))}${row("Fecha / evolución", [d.fecha, d.evol].filter(Boolean).join(" · "))}${row("Lado", d.lado)}
+        ${row("Dolor", [d.dloc, d.ena_a ? "ENA " + d.ena_a + "/10" : "", (d.dtipo || []).join(", ").toLowerCase(), d.dgat ? "aumenta al " + d.dgat : ""].filter(Boolean).join(" · "))}${row("Actividades limitadas", [...d.acts, d.avd].filter(Boolean))}${row("Participación", [...d.parts, d.part].filter(Boolean))}${row("Antecedentes", [d.enf, d.farm, d.cir, d.lesant].filter(Boolean).join(" · "))}${row("Objetivo", d.obj)}</table></section>
+      <section class="cif-card"><h3>Examen físico</h3>${Fd.hum.length || pos.length || neg.length || K.ri.some(x => x.st) ? `<ul>${Fd.hum.filter(h => !/^Test positivo/.test(h)).map(h => `<li>${esc(h)}</li>`).join("")}</ul>${pos.length ? `<p><b>Tests positivos:</b> ${esc(pos.join(", "))}</p>` : ""}${neg.length ? `<p><b>Tests negativos:</b> ${esc(neg.join(", "))}</p>` : ""}
+        ${K.ri.filter(x => x.st === "c" || x.st === "d").map(x => `<p>${x.st === "c" ? "✅" : "❌"} ${esc(FSEG[x.seg])}: ${esc(x.h)} (${x.st === "c" ? "confirmada" : "descartada"})</p>`).join("")}` : `<p class="muted">Aún no hay examen físico registrado.</p>`}</section>
+      <div class="row-btns"><button class="b1" id="perOpen">✏️ Abrir ficha completa</button>${canWrite ? `<button class="b2" id="perRe">+ Reevaluación</button>` : ""}<button class="b2" id="perPr">🖨️ Imprimir</button></div>`;
+      $("perOpen").addEventListener("click", () => kxOpenFicha(cur.id, cur.f));
+      if ($("perRe")) $("perRe").addEventListener("click", () => kxNewFicha(key, cur.f));
+      $("perPr").addEventListener("click", () => { fxSt.id = cur.id; fxSt.f = JSON.parse(JSON.stringify(cur.f)); fxPrint(); });
+      B.querySelectorAll("[data-pfx]").forEach(b => b.addEventListener("click", () => { perSt.fx = b.dataset.pfx; renderPerson(); }));
+    }
+    if ($("perNew")) $("perNew").addEventListener("click", () => kxNewFicha(key));
+  } else {
+    const card = r => { const it = (Array.isArray(r.items) ? r.items : []); return `<button class="per-day" data-pr="${esc(r.id)}"><b>${esc(rLabel(r))}</b>${r.day && r.name ? `<small>${esc(r.name)}</small>` : ""}<span class="per-ths">${it.slice(0, 5).map(x => { const e = findEx(x.ex); return e ? `<span class="th">${e.main ? `<img src="${esc(thumbOf(e.main))}" alt="" loading="lazy">` : bodyMapLite(e.mp, e.ms, zvb(e))}</span>` : ""; }).join("")}</span><small>${it.length} ${it.length === 1 ? "ejercicio" : "ejercicios"}${it.length ? ": " + esc(it.slice(0, 4).map(x => { const e = findEx(x.ex); return e ? e.n : ""; }).filter(Boolean).join(", ")) + (it.length > 4 ? "…" : "") : ""}</small></button>`; };
+    B.innerHTML = `<section class="cif-card"><h3>Ejercicios que estamos haciendo</h3>${days.length ? `<div class="per-days">${days.map(card).join("")}</div>` : `<p class="muted">Aún no tiene días de ejercicios.</p>`}${canWrite ? `<div class="row-btns"><button class="b2" id="perDay">+ Agregar día</button></div>` : ""}</section>
+      ${cur ? `<div id="perR"></div>` : `<section class="cif-card"><h3>Tratamiento sugerido</h3><p class="muted">Cuando tenga una ficha clínica con su evaluación, aquí aparecerán los ejercicios, agentes físicos y terapia manual sugeridos.</p></section>`}`;
+    B.querySelectorAll("[data-pr]").forEach(b => b.addEventListener("click", () => go(b.dataset.pr)));
+    if ($("perDay")) $("perDay").addEventListener("click", () => addDay(key));
+    if (cur){ const f = JSON.parse(JSON.stringify(cur.f)); ["d","rom","mmt","fun","sp","pos","q","ri"].forEach(k => f[k] = f[k] || {}); f.segs = f.segs && f.segs.length ? f.segs : (kxAnalyze(f).rk ? [kxAnalyze(f).rk] : []);
+      const T = kxTreatData(f);
+      cifRun(false, {text:T.text, target:"perR", les:T.les, contra:T.contra, who:key === NOWHO ? "" : key, summary:`<section class="cif-card"><h3>Tratamiento sugerido</h3><p class="muted">Según la ficha del ${esc(new Date(cur.f.created || cur.upd).toLocaleDateString("es-CL"))}${T.les ? " · " + esc(T.les.n) : ""}. Marca los ejercicios y agrégalos a un día existente o crea uno nuevo.</p></section>`}); }
+  }
 }
 
 /* ---------- página: Evaluación ---------- */
@@ -2471,7 +3109,7 @@ function cifToRoutine(){
       const r = routines[rid]; if (!r) return;
       patchRoutine(rid, {items: (Array.isArray(r.items) ? r.items : []).concat(items), notes: ((r.notes ? r.notes + "\n\n" : "") + notes).slice(0, 4000)});
     }
-    d.close(); renderSide();
+    d.close(); renderSide(); if (String(view).startsWith("per:")) renderPerson();
     const rr = routineList().find(z => z.id === rid);
     toast(`Rutina creada para ${rr ? (rr.who || NOWHO) + " · " + rLabel(rr) : "la persona"}`);
   });
@@ -2918,7 +3556,7 @@ function renderRoutine(){
   $("main").innerHTML = `
     <div class="banner" id="banner" hidden></div>
     <section class="r-head">
-      <h2 class="r-person">${esc(who || NOWHO)}</h2>
+      <h2 class="r-person">${esc(who || NOWHO)} <button class="b2 sm r-perb" data-per="${esc(who || NOWHO)}">🩺 Evaluación y tratamiento</button></h2>
       <div class="r-tabs" role="group" aria-label="Días">${sib.map(s => `<button class="r-tab" data-r="${esc(s.id)}" aria-current="${s.id===id}">${esc(rLabel(s))}</button>`).join("")}${canWrite ? `<button class="r-tab plus" id="rNewDay">+ Día</button>` : ""}</div>
       <details class="r-more" ${isMobile() ? "" : "open"}><summary>Datos y notas del día</summary>
       <div class="r-meta3">
@@ -3349,6 +3987,7 @@ async function loadAll(){
   else if (view === "home") renderHome();
   else if (view === "cif"){ /* no se vuelve a dibujar para no perder lo escrito */ }
   else if (String(view).startsWith("les")){ if (!$("main").contains(document.activeElement)) renderLes(); }
+  else if (String(view).startsWith("per:")){ if (!$("main").contains(document.activeElement) && !$("dlg2").open) renderPerson(); }
   else if (!routines[view]){ view = "home"; libBuilt = false; renderHome(); }
   else if (!editing && !$("dlg").open) renderRoutine();
 }
