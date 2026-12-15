@@ -648,6 +648,22 @@ html.vm .ic{width:44px;height:34px}
 .per-ths{display:flex;gap:4px}.per-ths .th{width:44px;height:44px;border-radius:8px;overflow:hidden;background:#fff;display:grid;place-items:center;border:1px solid var(--line)}.per-ths img,.per-ths svg{width:100%;height:100%;object-fit:contain}
 .r-perb{font-size:13px;vertical-align:middle;margin-left:8px}
 @media (max-width:640px){.kq{flex-direction:column;align-items:stretch}.kq-b{justify-content:flex-end}.r-perb{display:block;margin:6px 0 0}}
+
+.kx-red{background:color-mix(in srgb,var(--p-red,#d33) 14%,var(--surface));border:1px solid var(--p-red,#d33);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.per-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.page-h{gap:10px;flex-wrap:wrap}
+.per-sh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.per-sh h3{margin:0}
+.per-dayw{position:relative}.per-dayw .per-day{width:100%;height:100%;padding-right:44px}
+.per-del{position:absolute;top:8px;right:8px;z-index:1;border:1px solid var(--line);background:var(--surface);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px}
+.per-del:hover,.sdel:hover{border-color:var(--p-red,#d33);background:color-mix(in srgb,var(--p-red,#d33) 12%,var(--surface))}
+.dayrow{display:flex;align-items:center;gap:4px}.dayrow .nav{flex:1;min-width:0}
+.sdel{flex:none;border:1px solid transparent;background:transparent;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:13px;opacity:.55}
+.dayrow:hover .sdel,.sdel:focus{opacity:1;border-color:var(--line)}
+@media (hover:none){.sdel{opacity:.8}}
+.ag-more{margin:8px 0 0;border-top:1px dashed var(--line);padding-top:6px}.ag-more>summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.mas-how{font-size:14px}.mas-how ol{margin:4px 0 6px;padding-left:20px}.mas-how li{margin:2px 0}
+.mas-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:6px}
+.mas-m{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);font-size:13.5px}.mas-m p{margin:4px 0}
+.edu-i{margin:8px 0}.edu-i blockquote{margin:4px 0 0;padding:8px 12px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -676,7 +692,7 @@ html.vm .ic{width:44px;height:34px}
     <div id="rlist"></div>
     <button class="newr" id="newP" hidden>+ Nueva persona</button>
     <div class="acct" id="acct" hidden></div>
-    <p class="ver-tag">Versión 18: razonamiento kinesiológico, diagnóstico CIF y fichas en Personas</p>
+    <p class="ver-tag">Versión 19: editar y eliminar personas, masoterapia y educación al paciente</p>
     <div class="vista"><p>Ver la página en versión</p><div class="seg" id="seg" role="group" aria-label="Versión"><button data-v="auto">Automática</button><button data-v="m">Celular</button><button data-v="d">Computador</button></div></div>
   </aside>
   <main id="main"></main>
@@ -990,7 +1006,7 @@ function renderSide(){
     const open = openWho === k || (q && keys.length === 1) || (!openWho && cur === k);
     const l = g[k];
     return `<button class="person${view === "per:" + k ? " cur" : ""}" data-who="${esc(k)}" aria-expanded="${!!open}"><span class="ini">${esc(initials(k))}</span><span>${esc(k)}</span><span class="cnt">${l.length ? `${l.length} ${l.length===1?"día":"días"}` : "ficha"}</span><span class="chev">▶</span></button>` +
-      (open ? `<div class="days">${l.map(r => `<button class="nav" data-r="${esc(r.id)}" aria-current="${view===r.id}"><span><b>${esc(rLabel(r))}</b>${r.day && r.name ? `<span class="sub">${esc(r.name)}</span>` : `<span class="sub">${r.items.length} ${r.items.length===1?"ejercicio":"ejercicios"}</span>`}</span></button>`).join("")}${canWrite ? `<button class="addday" data-addday="${esc(k)}">+ Agregar día</button>` : ""}</div>` : "");
+      (open ? `<div class="days"><button class="nav per-open" data-perlink="${esc(k)}" aria-current="${view==="per:"+k}"><span><b>🩺 Evaluación y tratamiento</b></span></button>${l.map(r => `<div class="dayrow"><button class="nav" data-r="${esc(r.id)}" aria-current="${view===r.id}"><span><b>${esc(rLabel(r))}</b>${r.day && r.name ? `<span class="sub">${esc(r.name)}</span>` : `<span class="sub">${r.items.length} ${r.items.length===1?"ejercicio":"ejercicios"}</span>`}</span></button>${canWrite ? `<button class="sdel" data-delday="${esc(r.id)}" title="Eliminar ${esc(rLabel(r))}" aria-label="Eliminar ${esc(rLabel(r))}">🗑</button>` : ""}</div>`).join("")}${canWrite ? `<button class="addday" data-addday="${esc(k)}">+ Agregar día</button>` : ""}</div>` : "");
   }).join("");
 }
 function openSide(o){ $("side").classList.toggle("open", o); $("scrim").classList.toggle("show", o); $("menuBtn").setAttribute("aria-expanded", o); }
@@ -1007,6 +1023,8 @@ $("pSearch").addEventListener("input", e => { pq = e.target.value; renderSide();
 $("rlist").addEventListener("click", e => {
   const p = e.target.closest("[data-who]");
   if (p){ const k = p.dataset.who; if (view === "per:" + k && p.getAttribute("aria-expanded") === "true"){ openWho = "__none__"; renderSide(); return; } openWho = k; if (view !== "per:" + k){ perSt.fx = null; go("per:" + k); } else renderSide(); return; }
+  const dd = e.target.closest("[data-delday]"); if (dd) return kxDelDay(dd.dataset.delday);
+  const pl = e.target.closest("[data-perlink]"); if (pl){ perSt.fx = null; return go("per:" + pl.dataset.perlink); }
   const a = e.target.closest("[data-addday]"); if (a) return addDay(a.dataset.addday);
   const b = e.target.closest("[data-r]"); if (b) go(b.dataset.r);
 });
@@ -1670,6 +1688,108 @@ function cifPlan(c){
 const TENS_WHERE = {cuello:"Electrodos paravertebrales cervicales a ambos lados de la zona dolorosa (nunca en la cara anterior del cuello).", hombro:"Electrodos rodeando el hombro doloroso (anterior-posterior o en cruz sobre deltoides).", codo:"Proximal y distal al punto doloroso (p. ej., epicóndilo).", muneca:"Cara dorsal y palmar de la muñeca, rodeando la zona dolorosa.", mano:"Rodeando la zona dolorosa de la mano.", columna:"Paravertebrales a ambos lados de la zona dolorosa.", cadera:"Rodeando la zona dolorosa (región trocantérea o inguinal-lateral).", rodilla:"4 electrodos rodeando la rodilla: dos proximales a la rótula (sobre vasto medial y lateral) y dos distales a cada lado del tendón rotuliano.", tobillo:"A ambos lados del tobillo, rodeando la zona dolorosa."};
 const NMES_WHERE = {gmed:"Un electrodo justo bajo la cresta ilíaca en la porción media del glúteo medio y otro proximal y posterior al trocánter mayor.", gmax:"Sobre el vientre del glúteo mayor (cuadrante superoexterno y centro del glúteo).", quad:"Electrodo proximal en el tercio superior del muslo (recto femoral/vasto lateral) y distal sobre el vasto medial (punto motor, unos 5 cm sobre el borde superomedial de la rótula).", ham:"Sobre el vientre de los isquiotibiales (tercio medio posterior del muslo).", calf:"Sobre ambos vientres del gastrocnemio.", tibant:"Proximal bajo la cabeza del peroné/tercio superior anterolateral de la pierna y distal en el tercio medio del tibial anterior.", delt:"Sobre el deltoides medio y anterior.", supra:"En la fosa supraespinosa y sobre el deltoides.", cuff:"En la fosa supraespinosa e infraespinosa.", wext:"Sobre el vientre de los extensores, 2–3 dedos distal al epicóndilo.", grip:"Sobre los flexores del antebrazo, en el tercio proximal palmar.", core:"Paravertebrales lumbares o pared abdominal lateral (transverso/oblicuos)."};
 const MASSAGE_COMP = {tren:"cuadrado lumbar y tensor de la fascia lata del lado afectado, sobrecargados por la compensación del tronco y la pelvis", flexo:"isquiotibiales y gastrocnemio (tejidos posteriores de la rodilla), antes de trabajar la extensión", circ:"tensor de la fascia lata y aductores, por la compensación en el balanceo", carga:"cuádriceps, glúteos y zona lumbar del lado sano, sobrecargados por la asimetría"};
+/* ---------- masoterapia: dónde exactamente y cómo encontrar el punto ---------- */
+// [clave, patrón para reconocerlo en el texto, nombre, dónde (reparos anatómicos), cómo encontrarlo (posición y palpación), a dónde irradia si es el punto]
+const MAS_M = [
+  ["trap", /trapecio superior|trapecio/, "Trapecio superior", "Borde superior del hombro, en el punto medio entre la apófisis espinosa de C7 y el acromion.", "Paciente sentado o supino. Toma el borde del músculo en pinza entre el pulgar y los dedos y recórrelo de medial a lateral.", "Cara lateral del cuello, detrás de la oreja y la sien (dibuja un «signo de interrogación»)."],
+  ["elev", /elevador/, "Elevador de la escápula", "Ángulo superior de la escápula y 1–2 cm por encima de él, donde el cuello se une con el hombro.", "Paciente sentado con la cabeza girada unos 30° al lado contrario. Palpa a través del trapecio, presionando hacia el ángulo superior de la escápula.", "Ángulo del cuello y borde medial de la escápula; limita la rotación del cuello hacia el mismo lado."],
+  ["subo", /suboccipital/, "Suboccipitales", "Justo bajo el hueso occipital, entre la protuberancia occipital externa y la apófisis mastoides, a ambos lados de la línea media.", "Paciente supino. Coloca las yemas de los dedos bajo la base del cráneo y deja que la cabeza pese sobre ellas (inhibición suboccipital, 1–2 min).", "Cefalea en banda desde la nuca hacia la sien y detrás del ojo."],
+  ["ecom", /esternocleido|\becom\b/, "Esternocleidomastoideo", "A lo largo del vientre muscular, desde la mastoides hasta el esternón y la clavícula.", "Paciente supino con la cabeza inclinada hacia el mismo lado y girada al contrario. Toma el músculo en pinza (no presiones hacia el fondo: ahí pasa la carótida).", "Frente, alrededor del ojo, oído y mejilla; puede dar mareo."],
+  ["espl", /esplenio|semiespinoso|paravertebral(es)? cervical/, "Esplenio y semiespinoso de la cabeza", "1–2 cm lateral a las apófisis espinosas de C2 a C5.", "Paciente prono con la frente apoyada o sentado con leve flexión. Presiona en dirección a las láminas vertebrales.", "Coronilla y región occipital; detrás del ojo."],
+  ["mase", /masetero|mandibul|\batm\b|bruxis/, "Masetero", "En la mejilla, sobre el ángulo de la mandíbula, entre el arco cigomático y el ángulo mandibular.", "Pide que apriete los dientes: el músculo se endurece bajo tus dedos. Relaja y palpa con presión suave o en pinza (un dedo enguantado dentro de la boca).", "Muelas, oído, ceja y ATM."],
+  ["temp", /temporal/, "Temporal", "Sobre la sien, por encima del arco cigomático.", "Pide que apriete y suelte los dientes para sentir sus fibras y palpa en abanico.", "Sien, ceja y dientes superiores (cefalea temporal)."],
+  ["pmen", /pectoral menor|pectoral/, "Pectoral menor", "Bajo la apófisis coracoides, sobre las costillas 3.ª a 5.ª, profundo al pectoral mayor.", "Paciente supino con el brazo en abducción. Entra por el borde de la axila deslizando los dedos bajo el pectoral mayor hacia la coracoides.", "Cara anterior del hombro y cara interna del brazo; puede imitar el desfiladero torácico."],
+  ["infra", /infraespinoso|rotadores externos|manguito/, "Infraespinoso", "Fosa infraespinosa: bajo la espina de la escápula, en su tercio medio y a 2–3 cm del borde medial.", "Paciente sentado con el brazo cruzado al frente o en decúbito lateral sobre el lado sano. Presiona contra la escápula.", "Profundo en la cara ANTERIOR del hombro y por el brazo (es causa frecuente de «dolor de hombro» que no está donde duele)."],
+  ["supra", /supraespinoso/, "Supraespinoso", "Fosa supraespinosa, sobre la espina de la escápula, en su tercio medial, por debajo del trapecio.", "Paciente sentado. Presiona hacia abajo, contra el fondo de la fosa, a través del trapecio relajado.", "Cara lateral del hombro (deltoides medio) y hasta el epicóndilo."],
+  ["subes", /subescapular/, "Subescapular", "Cara anterior de la escápula, accesible por la pared posterior de la axila.", "Paciente supino con el brazo en abducción de 90°. Desde la axila desliza los dedos entre la escápula y la parrilla costal, con presión suave.", "Parte posterior del hombro y muñeca; limita la rotación externa."],
+  ["romb", /romboide|interescapular/, "Romboides y trapecio medio", "Entre el borde medial de la escápula y las apófisis espinosas de T2 a T5.", "Paciente prono o sentado con los brazos cruzados (separa la escápula de la columna).", "Borde medial de la escápula."],
+  ["delt", /deltoides/, "Deltoides", "Vientre del deltoides anterior, medio o posterior, 3–5 cm bajo el acromion.", "Paciente sentado con el brazo relajado. Palpa en pinza y a lo largo de las fibras.", "Localmente sobre el hombro."],
+  ["ext", /extensor(es)? (de la )?mu[nñ]eca|extensores del antebrazo|epicond/, "Extensores de la muñeca (radial corto y largo)", "En la masa muscular lateral del antebrazo, 3–5 cm distal al epicóndilo lateral (no sobre el epicóndilo ni el tendón).", "Codo flexionado a 90° y antebrazo en pronación. Pide extender la muñeca o el dedo medio contra resistencia para sentir el músculo y luego relaja.", "Epicóndilo lateral, dorso del antebrazo y de la mano."],
+  ["flex", /flexor(es)? (de la )?mu[nñ]eca|pronador|epitrocle/, "Flexores de la muñeca y pronador redondo", "Masa muscular medial del antebrazo, 2–4 cm distal a la epitróclea.", "Antebrazo en supinación. Pide flexionar la muñeca contra resistencia para ubicarlos y relaja.", "Epitróclea, cara anterior del antebrazo y palma."],
+  ["tenar", /tenar|pulgar/, "Eminencia tenar y aductor del pulgar", "Base del pulgar en la palma y el espacio entre el pulgar y el índice.", "Mano apoyada en supinación. Palpa en pinza el espacio interdigital.", "Base del pulgar y muñeca radial."],
+  ["para", /paravertebral|erector|lumbar|espalda baja/, "Paravertebrales lumbares (erectores y multífidos)", "2–3 cm a cada lado de las apófisis espinosas de L1 a L5.", "Paciente prono con una almohada bajo el abdomen. Presiona hacia la columna, nivel por nivel, buscando el segmento más sensible.", "Zona lumbar, sacro y glúteo."],
+  ["ql", /cuadrado lumbar/, "Cuadrado lumbar", "Entre la 12.ª costilla y la cresta ilíaca, lateral al borde de los paravertebrales.", "Decúbito lateral sobre el lado sano, con una almohada bajo la cintura y el brazo de arriba sobre la cabeza (abre el espacio). Presiona hacia medial, hacia las vértebras.", "Cresta ilíaca, glúteo, cadera y sacroilíaca (imita dolor de cadera)."],
+  ["gmed", /gluteo medio|gl[uú]teo/, "Glúteo medio", "2–3 cm por debajo de la cresta ilíaca, en la línea entre la espina ilíaca anterosuperior y la posterosuperior.", "Decúbito lateral sobre el lado sano con una almohada entre las rodillas. Pide una leve abducción para sentirlo y relaja.", "Sacro, glúteo y cara lateral de la cadera; parte baja de la espalda."],
+  ["gmin", /gluteo menor/, "Glúteo menor", "Por debajo y delante del glúteo medio, entre la espina ilíaca anterosuperior y el trocánter mayor (más profundo).", "Decúbito lateral o supino con leve rotación interna. Presión profunda y sostenida.", "Cara lateral y posterior del muslo y la pierna hasta el tobillo (imita una ciática)."],
+  ["piri", /piriforme|gluteo profundo/, "Piriforme", "En la línea que une el borde superior del trocánter mayor con el borde lateral del sacro, en su punto medio (bajo el glúteo mayor).", "Prono, o en decúbito lateral con la cadera flexionada a 60–90°. Presión profunda en la línea descrita.", "Glúteo y parte posterior del muslo; puede dar hormigueo ciático."],
+  ["tfl", /tensor|fascia lata|cintilla/, "Tensor de la fascia lata", "Inmediatamente por debajo y detrás de la espina ilíaca anterosuperior (no masajees la cintilla en el muslo: no se estira y duele).", "Supino. Pide rotación interna de cadera para que el músculo se contraiga bajo tus dedos.", "Cara lateral del muslo hasta la rodilla."],
+  ["psoas", /psoas|iliaco|flexores de cadera/, "Ilíaco y psoas", "El ilíaco, en la cara interna de la cresta ilíaca, 2–3 cm medial a la espina ilíaca anterosuperior.", "Supino con las rodillas flexionadas. Entra suavemente por el borde interno de la cresta hacia la fosa ilíaca (evita el abdomen si hay dolor visceral).", "Zona lumbar, ingle y cara anterior del muslo."],
+  ["addu", /aductor/, "Aductores", "Cara interna del muslo, tercio proximal (aductor largo, cerca del pubis).", "Supino con la cadera en flexión, abducción y rotación externa (pierna en «4»).", "Ingle y cara interna del muslo y la rodilla."],
+  ["isq", /isquio/, "Isquiotibiales", "Cara posterior del muslo: vientre medial (semitendinoso) y lateral (bíceps femoral), en el tercio medio.", "Prono con un cojín bajo el tobillo. Palpa a lo largo de las fibras.", "Glúteo bajo, cara posterior del muslo y de la rodilla."],
+  ["vl", /vasto lateral|cuadriceps|cu[aá]driceps/, "Vasto lateral", "Cara lateral del muslo, en su tercio medio y distal.", "Supino o en decúbito lateral. Presión con la palma o el puño a lo largo del músculo.", "Cara lateral de la rodilla y de la rótula (dolor patelofemoral lateral)."],
+  ["vm", /vasto medial/, "Vasto medial", "2–4 cm por encima del borde superomedial de la rótula.", "Supino con la rodilla extendida. Pide apretar la rodilla contra la camilla para sentirlo.", "Cara medial de la rodilla."],
+  ["gast", /gastrocnemio|gemelo|pantorrilla|triceps sural/, "Gastrocnemio", "Cabezas medial y lateral, en el tercio proximal de la pantorrilla, 2–4 cm bajo el pliegue de la rodilla.", "Prono con un cojín bajo el tobillo. Palpa en pinza cada cabeza.", "Cara posterior de la rodilla, pantorrilla y arco del pie."],
+  ["sol", /soleo/, "Sóleo", "Bajo los gemelos, a ambos lados del tendón de Aquiles, en el tercio medio-distal de la pierna.", "Prono con la rodilla flexionada a 90° (relaja los gemelos).", "Talón (imita la fascitis plantar) y sacroilíaca."],
+  ["tib", /tibial anterior/, "Tibial anterior", "Tercio proximal de la pierna, 2 cm lateral al borde anterior de la tibia.", "Supino. Pide flexión dorsal para ubicarlo.", "Cara anterior del tobillo y dedo gordo."],
+  ["per", /peroneo/, "Peroneos", "Cara lateral de la pierna, 2–5 cm distal a la cabeza del peroné.", "Decúbito lateral sobre el lado sano. Pide eversión para ubicarlos.", "Maléolo externo y borde lateral del pie."],
+  ["plan", /fascia plantar|planta|plantar/, "Fascia plantar y musculatura intrínseca", "Arco interno del pie, desde el tubérculo medial del calcáneo hacia los metatarsianos (no sobre el punto de inserción más inflamado).", "Prono o sentado con el tobillo en flexión dorsal y los dedos en extensión (tensa la fascia).", "Talón y planta."]
+];
+const MAS_REG = {rod:["vl","tfl","isq","gast"], tob:["gast","sol","per","plan"], cad:["gmed","tfl","piri","addu"], col:["para","ql","gmed","piri"], cue:["trap","elev","subo","ecom"], hom:["trap","infra","pmen","supra"], codo:["ext","flex","trap"], mun:["ext","flex","tenar"]};
+const MAS_LES = {"epi-lateral":["ext","infra"], "epi-medial":["flex"], "pfp":["vl","tfl","gast"], "cintilla":["tfl","vl","gmed"], "tend-rot":["vl","isq","gast"], "fascitis-plantar":["gast","sol","plan"], "aquiles-media":["gast","sol"], "aquiles-insercional":["gast","sol"],
+  "cefalea-tensional":["subo","trap","temp","ecom"], "cefalea-cervicogenica":["subo","espl","trap","ecom"], "atm":["mase","temp","ecom"], "miofascial-cervical":["trap","elev","espl"], "cervical-postural":["trap","elev","pmen","subo"], "torticolis":["elev","ecom","trap"],
+  "manguito-tend":["infra","supra","trap","pmen"], "capsulitis":["subes","pmen","infra"], "discinesia":["pmen","trap","elev"], "lumbalgia-aguda":["para","ql","gmed"], "lumbalgia-cronica":["para","ql","gmed","piri"], "sacroiliaca":["gmed","piri","ql"], "piriforme":["piri","gmed","gmin"],
+  "gtps":["tfl","gmed"], "aductores":["addu","psoas"], "tendinopatia-psoas":["psoas"], "dorsalgia":["romb","trap"], "desfiladero":["pmen","ecom"], "tunel-carpiano":["flex","tenar"], "dequervain":["tenar","ext"], "mtss":["sol","gast"], "esguince-tobillo":["per","gast"], "artrosis-rodilla":["vm","vl","isq","gast"], "artrosis-cadera":["gmed","psoas","addu"]};
+function masDet(c, extra){
+  const sent = (c.t || "").split(/[.;]/).filter(s => /contractur|tension|tenso|punto gatillo|acortad|sobrecarg|hipertono|rigid/.test(s)).join(". ");
+  const t = norm([...(extra || []), [...c.mus.values()].filter(o => o.kinds.has("hyper")).map(o => o.label).join(" "), sent].join(" "));
+  const rk = c.les ? EV_LREG[c.les.r] : EV_LREG[c.region] || null;
+  const keys = [];
+  // 1) músculos que el kinesiólogo describió con tensión o puntos gatillo
+  MAS_M.forEach(m => { if (m[1].test(t)) keys.push(m[0]); });
+  // 2) músculos típicos de la lesión y de la región
+  [...((c.les && MAS_LES[c.les.id]) || []), ...(rk ? MAS_REG[rk] || [] : [])].forEach(k => keys.push(k));
+  const sel = [...new Set(keys)].slice(0, 5).map(k => MAS_M.find(m => m[0] === k)).filter(Boolean);
+  if (!sel.length) return "";
+  return `<div class="mas-how"><p><b>Cómo saber si es el punto correcto</b> (busca el más relevante, no masajees todo):</p><ol>
+      <li>Ubica el músculo con los reparos indicados; si cuesta, pide al paciente que lo contraiga suavemente y luego que relaje.</li>
+      <li>Desliza los dedos perpendiculares a las fibras buscando una <b>banda tensa</b> (como una cuerda) y, dentro de ella, el <b>punto más sensible</b> (nódulo).</li>
+      <li>Presiona 5–10 s y pregunta: <i>«¿Este es su dolor, el que siente habitualmente?»</i>. Si lo reconoce o el dolor viaja a la zona descrita abajo, es un punto relevante.</li>
+      <li>Compara con el lado sano y vuelve a medir después: el rango o el dolor del movimiento que molestaba deben mejorar en el momento.</li></ol>
+    <p><b>Técnica:</b> presión sostenida sobre el punto 60–90 s (hasta que la molestia baje a la mitad), luego masaje deslizante a lo largo de las fibras 2–3 min y termina con el estiramiento o el ejercicio del músculo. Intensidad tolerable (≤ 6/10).</p></div>
+    <div class="mas-list">${sel.map(m => `<div class="mas-m"><b>${esc(m[2])}</b><p>📍 <b>Dónde:</b> ${esc(m[3])}</p><p>🔎 <b>Cómo encontrarlo:</b> ${esc(m[4])}</p><p>↗️ <b>Si es el punto, el dolor se irradia a:</b> ${esc(m[5])}</p></div>`).join("")}</div>`;
+}
+/* ---------- educación: qué decirle exactamente al paciente ---------- */
+const EDU_SURG = {q:"La cirugía reparó la estructura; ahora el trabajo es recuperar el movimiento, la fuerza y la confianza en la articulación.", t:"Cada etapa tiene sus plazos según la cirugía: avanzaremos cuando cumpla los criterios de cada fase, no solo por el calendario.", h:"Respete las indicaciones del cirujano. Un poco de dolor e hinchazón con los ejercicios es esperable; lo importante es que no aumente día a día."};
+const EDU_LES = [
+  [/^rotura-|biceps-distal/, {q:"El tendón o el músculo tuvo una rotura. Cicatriza con protección al inicio y luego se fortalece con carga progresiva.", t:"La cicatrización inicial toma de 6 a 8 semanas y la recuperación de la fuerza, de 4 a 6 meses o más.", h:"Respete los plazos de protección indicados. Después, la carga progresiva es la que hace que el tejido cicatrice fuerte."}],
+  [/tunel|cubital|radial|radiculopatia|desfiladero|meralgia|tarsiano|neuralgia/, {q:"Hay un nervio irritado o comprimido. Los nervios necesitan espacio y movimiento; cuando se les da, se recuperan.", t:"El hormigueo suele mejorar en semanas; la fuerza y la sensibilidad pueden demorar más.", h:"Evite mantener mucho rato la posición que lo provoca (por ejemplo, la muñeca o el codo muy doblados al dormir). Los ejercicios de deslizamiento neural deben ser suaves: no buscan estirar el nervio."}],
+  [/tend|aquil|epicondil|fascitis|gtps|cintilla|tend-rot|tend-cuad|calcific|manguito-tend|dequervain|isquio-proximal|tendinopatia/, {q:"Su tendón está irritado porque recibió más carga de la que estaba preparado para tolerar. No está «roto» ni «gastado»: se puede volver a fortalecer.", t:"Los tendones se adaptan lento: los cambios se notan en 6 a 12 semanas y la recuperación completa suele tomar 3 meses o más, si somos constantes.", h:"El reposo total lo debilita más. Lo que lo recupera es cargarlo de forma progresiva con los ejercicios. Evite por ahora lo que lo dispara de golpe (por ejemplo, {EJ}), pero no deje de moverse."}],
+  [/lca|lcp|lcm|lcl|esguince|ligament|sindesmosis|acromioclavicular|pulgar-esquiador/, {q:"Se lesionó un ligamento, que es como una cinta que estabiliza la articulación. El cuerpo lo repara formando tejido nuevo, y los músculos que la rodean pueden reemplazar gran parte de esa estabilidad.", t:"Un esguince leve mejora en 2 a 6 semanas; los más importantes o del cruzado necesitan de 3 a 9 meses de trabajo progresivo antes de volver al deporte.", h:"Mover la articulación desde temprano, dentro de lo que el dolor permita, ayuda a que el ligamento cicatrice mejor. Volver al deporte depende de pasar pruebas de fuerza y control, no solo de que ya no duela."}],
+  [/menisc|condral|osteocondr/, {q:"El menisco y el cartílago amortiguan la rodilla. Las lesiones pequeñas, sobre todo las degenerativas, mejoran muy bien con ejercicio y no siempre necesitan cirugía.", t:"Con ejercicio, la mayoría de las personas nota mejoría en 6 a 12 semanas.", h:"Evite por ahora los giros bruscos con el pie apoyado y las sentadillas muy profundas con peso. Fortalecer cuádriceps y cadera le quita carga al menisco."}],
+  [/artrosis|rizartrosis|espondilosis|hallux-rigidus|facetario/, {q:"La artrosis es un cambio normal de la articulación con los años, como las canas por dentro. Las imágenes suelen verse peor de lo que la persona siente, y el dolor no significa que se esté «gastando» al moverla.", t:"No se cura, pero se controla muy bien: el ejercicio reduce el dolor tanto como algunos antiinflamatorios y mejora la función en 6 a 8 semanas.", h:"El movimiento es el «lubricante» de la articulación: caminar, bicicleta o ejercicios de fuerza la protegen. Si baja de peso, cada kilo menos son varios kilos menos de carga sobre la rodilla o la cadera."}],
+  [/lumbalgia|hernia|lumb|sacroil|estenosis|espondilolis|dorsalgia|coxig/, {q:"El dolor de espalda es muy frecuente y casi nunca significa un daño grave. La columna es una estructura fuerte y estable: no está «desviada» ni se «sale» al moverse.", t:"La mayoría de las personas mejora mucho en 4 a 6 semanas. Si hay una hernia, la mayoría se reabsorbe sola con el tiempo, incluso las grandes.", h:"Mantenerse activo es el mejor tratamiento: el reposo en cama lo empeora. Puede agacharse y levantar objetos; al principio hágalo con menos peso y más cerca del cuerpo, y vaya aumentando."}],
+  [/cervic|cefalea|latigazo|torticolis|neuralgia|mareo|atm/, {q:"Su dolor viene de músculos y articulaciones del cuello que están sensibles y tensos, no de un daño grave. La postura sostenida y el estrés lo aumentan.", t:"Suele mejorar en 2 a 6 semanas con ejercicio y pausas activas. En los dolores de cabeza, la frecuencia va bajando a medida que el cuello se fortalece.", h:"No hay una postura «perfecta»: la mejor postura es la próxima. Cambie de posición cada 30–45 minutos y haga los ejercicios de cuello en las pausas."}],
+  [/capsulitis/, {q:"La cápsula del hombro se inflamó y se está poniendo rígida. Es un proceso que pasa por etapas y se resuelve: no es grave ni se va a quedar así para siempre.", t:"Puede durar de 1 a 2 años en total, pero el dolor baja antes y el ejercicio acelera la recuperación del movimiento.", h:"Mueva el hombro todos los días dentro de un rango que tolere, sin forzar a través de dolor fuerte. En la etapa dolorosa, menos es más."}],
+  [/hombro|manguito|inestab|slap|biceps|discinesia|luxacion-posterior|multidireccional|lanzador|nadador/, {q:"Los músculos que mueven y estabilizan su hombro están sobrecargados o débiles. Fortalecerlos de a poco devuelve la función en la gran mayoría de los casos, incluso con roturas parciales en las imágenes.", t:"Se nota mejoría en 6 a 12 semanas de ejercicio constante.", h:"Use el brazo en las actividades diarias. Si duele de noche, duerma con una almohada bajo el brazo o abrazando una almohada."}],
+  [/fx|fractura|metacarp|escafoides|meseta/, {q:"El hueso está soldando. El hueso es un tejido vivo que se fortalece con la carga adecuada.", t:"La consolidación toma de 6 a 12 semanas; después hay que recuperar fuerza y movilidad, lo que puede tomar algunos meses más.", h:"Respete la carga que autorizó su traumatólogo/a. Mover las articulaciones vecinas desde ya evita rigidez y pérdida de fuerza."}],
+];
+function eduFor(c){
+  const t = c.t || norm(c.raw || ""), id = c.les ? c.les.id : "", txt = norm((c.les ? c.les.n + " " + c.les.id : "") + " " + t);
+  const E = (c.surg || /-rec$|-post$|^atr|^atc$|artroscop|bankart|artrodesis|cirugia|tendones-flexores|reconstruccion/.test(id)) ? EDU_SURG : (EDU_LES.find(([rx]) => rx.test(id)) || EDU_LES.find(([rx]) => rx.test(txt)) || [null, {q:"Lo que tiene es una sobrecarga de los tejidos de la zona: no es un daño grave y responde muy bien al ejercicio progresivo.", t:"La mayoría de las personas nota mejoría en 4 a 8 semanas si es constante con los ejercicios.", h:"Siga moviéndose. Vamos a ajustar la cantidad de actividad para que el tejido se adapte sin irritarse."}])[1];
+  const rk = c.les ? EV_LREG[c.les.r] : EV_LREG[c.region] || "";
+  const S = [];
+  S.push(["Qué le pasa", E.q]);
+  if (c.defs.pain) S.push(["El dolor", "El dolor es una alarma que protege la zona, pero muchas veces suena más fuerte de lo necesario. Que duela un poco al hacer ejercicio no significa que se esté dañando."]);
+  S.push(["Cuánto ejercicio: el semáforo", "Use una escala de 0 a 10. Verde: dolor de 0 a 3 durante el ejercicio, puede seguir. Amarillo: de 4 a 5, baje la carga o las repeticiones. Rojo: más de 5, o si al día siguiente está peor que antes de empezar, detenga ese ejercicio y lo ajustamos en la próxima sesión."]);
+  const EJ = rk === "codo" || rk === "mun" ? "agarrar con fuerza o levantar objetos con el codo estirado y la palma hacia abajo; mientras tanto, levántelos con la palma hacia arriba" : rk === "hom" ? "trabajar mucho rato con el brazo sobre la cabeza" : "saltos o carreras largas";
+  S.push(["Qué hacer en el día a día", E.h.replace("{EJ}", EJ) + (rk === "rod" || rk === "tob" || rk === "cad" ? (/post|rec|fractur|fx/.test(txt) ? " En las escaleras: suba con la pierna sana y baje con la operada, apoyándose en la baranda." : " En las escaleras, use la baranda mientras tenga dolor.") : "") + (rk === "mun" && /tunel-carpiano|tunel carpiano/.test(txt) ? " Use la férula de noche con la muñeca recta." : "") + (rk === "tob" && /fascitis/.test(txt) ? " No camine descalzo sobre superficies duras y antes de levantarse de la cama mueva y estire el pie." : "")]);
+  S.push(["Cuánto se demora", E.t]);
+  if (c.pers.length || /miedo|kinesiofob|temor/.test(t)) S.push(["Sobre el miedo a moverse", "Es normal tener miedo después de una lesión. Vamos a ir de a poco, empezando por movimientos que usted tolere bien, para que vaya comprobando que puede moverse con seguridad. Evitar el movimiento a la larga mantiene el dolor."]);
+  if (/noche|despierta|duerme mal|insomn|dormir/.test(t)) S.push(["El sueño", "Dormir bien ayuda a bajar el dolor. Intente acostarse a la misma hora, evite pantallas una hora antes y busque una posición cómoda con almohadas de apoyo."]);
+  if (/fuma|tabaco|cigarr/.test(t) && !/no fuma/.test(t)) S.push(["El cigarro", "Fumar retrasa la cicatrización del hueso, el tendón y el ligamento. Si puede disminuirlo o dejarlo, su recuperación será más rápida."]);
+  S.push(["Sus ejercicios en casa", "Haga los ejercicios indicados al menos 3 veces por semana, con buena técnica. La constancia es lo que más influye en su recuperación. Además, intente acumular unos 150 minutos de actividad física a la semana (por ejemplo, caminar 30 minutos, 5 días)."]);
+  const alarm = {rod:"la rodilla se pone caliente y roja con fiebre, o la pantorrilla se hincha y duele", tob:"no puede apoyar el pie, se pone frío o pálido, o la pantorrilla se hincha y duele", cad:"no puede apoyar la pierna, tiene fiebre o baja de peso sin causa", col:"siente hormigueo en la zona genital, le cuesta orinar o controlar la orina, o pierde fuerza en las piernas", cue:"tiene mareo intenso, visión doble, dificultad para hablar o tragar, torpeza en las manos o un dolor de cabeza súbito y muy fuerte", hom:"tiene dolor en el pecho o falta de aire, o el hombro se pone rojo y caliente con fiebre", codo:"el codo se pone rojo y caliente, o pierde sensibilidad en la mano", mun:"la mano cambia de color o temperatura, o pierde sensibilidad"}[rk] || "aparece fiebre, el dolor aumenta mucho de noche o pierde fuerza o sensibilidad";
+  S.push(["Cuándo consultar antes", `Avíseme o consulte en urgencia si ${alarm}.`]);
+  return S;
+}
+function eduHtml(S){
+  return `<div class="edu"><p class="muted">Dígaselo con estas palabras (o adáptelas) y pídale que le explique con las suyas lo que entendió:</p>${S.map(([h, s]) => `<div class="edu-i"><b>${esc(h)}</b><blockquote>«${esc(s)}»</blockquote></div>`).join("")}
+    <div class="row-btns"><button type="button" class="b2 sm" data-educopy>📋 Copiar para enviar al paciente</button></div></div>`;
+}
+document.addEventListener("click", async e => { const b = e.target.closest("[data-educopy]"); if (!b) return;
+  const box = b.closest(".edu"); const txt = [...box.querySelectorAll(".edu-i")].map(x => x.querySelector("b").textContent + "\n" + x.querySelector("blockquote").textContent.replace(/^«|»$/g, "")).join("\n\n");
+  try { await navigator.clipboard.writeText(txt); toast("Texto copiado: puedes pegarlo en WhatsApp o en un correo"); } catch(_){ toast("No se pudo copiar"); } });
+
 function cifAgents(c){
   const A = [], J = [...c.joints], j0 = c.les ? REG2J[c.les.r] : J[0];
   const lumbarChronic = c.region === "Columna dorsal y lumbar" && c.stage >= 3 && !c.fract && !c.surg;
@@ -1683,8 +1803,8 @@ function cifAgents(c){
   const mas = []; c.gait.forEach(g => { if (MASSAGE_COMP[g[0]]) mas.push(MASSAGE_COMP[g[0]]); });
   [...c.mus.values()].filter(o => o.kinds.has("hyper")).forEach(o => mas.push(o.label.toLowerCase()));
   if (c.defs.hyper && !mas.length) mas.push(j0 === "cuello" ? "trapecio superior, elevador de la escápula y suboccipitales" : "los músculos con tensión o puntos gatillo descritos");
-  if (lumbarChronic && !mas.length) A.push({n:"Masoterapia", v:"Considerar (complemento)", w:"Musculatura paravertebral lumbar y glútea dolorosa.", p:"10–15 min de masaje o terapia manual de tejidos blandos, siempre junto al ejercicio.", why:"La OMS (2023) incluye el masaje entre las terapias físicas que pueden usarse en la lumbalgia crónica primaria, como complemento del ejercicio y la educación.", c:"No sobre heridas, infección ni trombosis.", ref:"oms"});
-  else if (mas.length || c.defs.pain) A.push({n:"Masoterapia", v: mas.length ? "Recomendado (complemento)" : "Opcional", w: mas.length ? "Sobre " + [...new Set(mas)].join("; ") + "." : "Sobre la musculatura dolorosa o tensa del segmento.", p:"Masaje de descarga o liberación miofascial 5–10 min por zona, antes del ejercicio; enseñar automasaje con pelota o rodillo.", why:"Alivia el dolor a corto plazo (certeza baja a moderada). En músculos hipotróficos no mejora el tono ni la fuerza: ahí la prioridad es NMES y ejercicio." + (c.fract ? " Evitar el foco de fractura hasta la consolidación." : ""), c:"No sobre trombosis, heridas, infección, inflamación aguda ni un foco de fractura reciente.", ref:"mas"});
+  if (lumbarChronic && !mas.length) A.push({n:"Masoterapia", v:"Considerar (complemento)", w:"Musculatura paravertebral lumbar y glútea dolorosa.", p:"10–15 min de masaje o terapia manual de tejidos blandos, siempre junto al ejercicio.", why:"La OMS (2023) incluye el masaje entre las terapias físicas que pueden usarse en la lumbalgia crónica primaria, como complemento del ejercicio y la educación.", c:"No sobre heridas, infección ni trombosis.", ref:"oms", det:masDet(c, mas)});
+  else if (mas.length || c.defs.pain) A.push({n:"Masoterapia", v: mas.length ? "Recomendado (complemento)" : "Opcional", w: (mas.length ? "Sobre " + [...new Set(mas)].join("; ") + ". " : "") + "Abajo están los puntos exactos de los músculos que suelen mantener este dolor y cómo confirmar cuál es el relevante.", p:"Masaje de descarga o liberación miofascial 5–10 min por zona, antes del ejercicio; enseñar automasaje con pelota o rodillo.", why:"Alivia el dolor a corto plazo (certeza baja a moderada). En músculos hipotróficos no mejora el tono ni la fuerza: ahí la prioridad es NMES y ejercicio." + (c.fract ? " Evitar el foco de fractura hasta la consolidación." : ""), c:"No sobre trombosis, heridas, infección, inflamación aguda ni un foco de fractura reciente.", ref:"mas", det:masDet(c, mas)});
   if (c.surg) A.push({n:"Movilización de la cicatriz", v:"Recomendado", w:"Sobre la cicatriz y tejido circundante.", p:"Con la herida cerrada y sin signos de infección (habitualmente desde la 3.ª semana): movilización en todas las direcciones 3–5 min diarios.", why:"Previene adherencias que limiten el rango.", c:"No con herida abierta, secreción o signos de infección.", ref:""});
   if (c.defs.edema || c.stage === 1 || c.surg && c.stage <= 2) A.push({n:"Crioterapia", v:"Recomendado", w:"Sobre la zona con dolor o edema, con el segmento elevado.", p:"10–20 min con barrera (paño húmedo), cada 2–3 h en la fase aguda o después de la sesión.", why:"Disminuye el dolor posoperatorio y el edema temprano (recomendación moderada en la guía de artroplastía de rodilla).", c:"No en zonas con sensibilidad alterada, enfermedad de Raynaud o urticaria por frío.", ref:"tka"});
   if (c.defs.rom || c.defs.hyper) A.push({n:"Calor superficial", v: c.stage === 1 ? "Precaución" : "Considerar", w:"Sobre la musculatura o articulación rígida.", p:"15–20 min antes de los ejercicios de movilidad.", why:"Facilita la extensibilidad del tejido y el confort antes de movilizar.", c:"No en inflamación aguda, edema, sensibilidad alterada ni sobre implantes recientes con dolor inflamatorio.", ref:""});
@@ -1692,7 +1812,7 @@ function cifAgents(c){
   if (c.fract) A.push({n:"Ultrasonido pulsado de baja intensidad (LIPUS)", v:"No recomendado", w:"", p:"", why:"No mejora los resultados importantes para el paciente ni acelera la consolidación de las fracturas.", c:"", ref:"lipus"});
   if (lumbarChronic) A.push({n:"Ultrasonido terapéutico y fajas lumbares", v:"No recomendado", w:"", p:"", why:"La OMS (2023) recomienda no usarlos en la lumbalgia crónica primaria; priorizar ejercicio, educación y masaje o manipulación como complemento.", c:"", ref:"oms"});
   if (c.gait.length && (c.defs.pain || c.fract)) A.push({n:"Ayuda técnica", v:"Considerar", w:"Bastón en la mano del lado sano.", p:"Mientras persista el dolor o la caída pélvica; retirar progresivamente al normalizar el patrón.", why:"Disminuye la carga sobre el miembro afectado y la demanda de los abductores.", c:"", ref:""});
-  A.push({n:"Educación", v:"Recomendado", w:"", p:"Explicar la lesión y el dolor, cómo dosificar la carga (dolor ≤ 3/10 durante y al día siguiente) y el programa en casa." + (c.pers.length ? " Abordar el miedo al movimiento con exposición gradual." : ""), why:"La educación sobre el dolor reduce la kinesiofobia y mejora la adherencia.", c:"", ref: c.pers.length || c.stage >= 3 ? "pne" : ""});
+  A.push({n:"Educación", v:"Recomendado", w:"", p:"Explicar la lesión y el dolor, cómo dosificar la carga (dolor ≤ 3/10 durante y al día siguiente) y el programa en casa." + (c.pers.length ? " Abordar el miedo al movimiento con exposición gradual." : ""), why:"La educación sobre el dolor reduce la kinesiofobia y mejora la adherencia.", c:"", ref: c.pers.length || c.stage >= 3 ? "pne" : "", say:eduFor(c)});
   return A;
 }
 const CIF_REFS = {
@@ -2663,9 +2783,10 @@ function fxGuideHtml(){
       ${top.map((x, i) => `<div class="ev-les"><div class="ev-les-h"><span class="n">${i + 1}</span><div><b>${esc(x.l.n)}</b>${x.why.length ? `<small>Por: ${esc(x.why.join(", "))}</small>` : ""}</div><button class="b2 sm" data-les="${esc(x.l.id)}">Protocolo →</button></div><div class="ev-tests">${testsOf(x.l.id, i === 0 ? 5 : 3)}</div></div>`).join("")}`;
   }
   return `
+    ${redOn ? `<div class="kx-red">🚩 <b>Hay una bandera roja.</b> Deriva a evaluación médica antes de iniciar el tratamiento (o en paralelo, según la urgencia), y registra la derivación en la ficha.</div>` : ""}
     ${dxBox}
     <div class="kx-step"><h4>1 · Preguntas clave de ${esc(R.n.toLowerCase())}</h4><p class="muted">Pregúntalas al paciente. Cada respuesta cambia las hipótesis y los tests sugeridos.</p>${kqHtml}
-      <details class="fx-help"${redOn ? " open" : ""}><summary>🚩 Banderas rojas (si alguna es «Sí», deriva antes de tratar)</summary>${red}<p class="muted">${esc(R.red)}</p></details></div>
+      <details class="fx-help" data-k="red"${redOn ? " open" : ""}><summary>🚩 Banderas rojas (si alguna es «Sí», deriva antes de tratar)</summary>${red}<p class="muted">${esc(R.red)}</p></details></div>
     <div class="kx-step"><h4>2 · ¿Viene de otro segmento? (interdependencia regional)</h4><p class="muted">El cuerpo funciona en cadena: el origen o lo que mantiene el problema puede estar en otro segmento. Pregunta, examina y marca tu conclusión; lo confirmado entra al diagnóstico y al tratamiento.</p>${riHtml}</div>
     <div class="kx-step"><h4>3 · Segmentos a evaluar</h4><div class="fx-segs"><div class="rchips">${all.map(s => `<button type="button" class="rchip${f.segs.includes(s) ? " on" : ""}${sg.main.includes(s) ? " sug" : sg.extra.includes(s) ? " sug2" : ""}" data-seg="${s}">${esc(FSEG[s])}${sg.main.includes(s) ? " ★" : sg.extra.includes(s) ? " +" : ""}</button>`).join("")}</div>
       <p class="muted">★ segmento principal · + segmentos relacionados que conviene revisar. Solo se muestran las tablas de ROM, fuerza y pruebas funcionales de los segmentos marcados.</p></div></div>
@@ -2691,7 +2812,12 @@ function fxGuideBind(root){
   root.querySelectorAll("[data-les]").forEach(b => b.addEventListener("click", () => { lesSt.ph = 0; go("les:" + b.dataset.les); }));
   const s = root.querySelector("#kxDxl"); if (s) s.addEventListener("change", () => { f.dxl = s.value; fxSave(); fxRenderEdit(true); });
 }
-function fxGuideRefresh(){ const g = $("fxG"); if (!g) return; g.innerHTML = fxGuideHtml(); fxGuideBind(g); kxCifRefresh(); }
+function fxGuideRefresh(){ const g = $("fxG"); if (!g){ kxCifRefresh(); return; }
+  const key = el => (el.dataset.k || (el.querySelector("summary") || {}).textContent || "").trim();
+  const open = new Set([...g.querySelectorAll("details")].filter(x => x.open).map(key)), shut = new Set([...g.querySelectorAll("details")].filter(x => !x.open).map(key));
+  g.innerHTML = fxGuideHtml();
+  g.querySelectorAll("details").forEach(x => { const k = key(x); if (open.has(k)) x.open = true; else if (shut.has(k)) x.open = false; });
+  fxGuideBind(g); kxCifRefresh(); }
 // ---------- diagnóstico kinesiológico según la CIF ----------
 function kxCif(f, withExam){
   const d = f.d, K = kxAnalyze(f), side = /der/.test(norm(d.lado || "")) ? " derecha" : /izq/.test(norm(d.lado || "")) ? " izquierda" : /bilat/.test(norm(d.lado || "")) ? " bilateral" : "";
@@ -2705,7 +2831,7 @@ function kxCif(f, withExam){
   const lesS = K.dxL || (withExam ? best : null);
   const SR = rk ? KX_SREG[rk] : null; const sd2 = ["col","cue"].includes(rk) ? "" : side;
   const str = [];
-  if (SR && lesS){ const regName = SR[0].replace(/^(la|el) /, ""); str.push(`alteración de la estructura de ${SR[0]}${/^la /.test(SR[0]) ? sd2 : sd2.replace(/a$/, "o")} (${kxShort(lesS.n)})`); add("Estructura corporal", `${regName}${sd2}: ${kxShort(lesS.n)}`, SR[1]); }
+  if (SR && lesS){ const regName = SR[0].replace(/^(la|el) /, ""); str.push(`alteración de la estructura ${("de " + SR[0]).replace(/^de el /, "del ")}${/^la /.test(SR[0]) ? sd2 : sd2.replace(/a$/, "o")} (${kxShort(lesS.n)})`); add("Estructura corporal", `${regName}${sd2}: ${kxShort(lesS.n)}`, SR[1]); }
   if (K.surg && d.dx) { str.push("en etapa posoperatoria"); }
   // funciones
   const fun = [];
@@ -2830,6 +2956,9 @@ function kxCtxHtml(){
 function kxTreatData(f){
   const K = kxAnalyze(f);
   let text = fxText(f, true);
+  if (/algo|mucho/i.test(f.d.miedo || "")) text += " Miedo al movimiento.";
+  if (/despierta|noche/i.test(f.d.dmn || "") || /duerme mal/i.test(f.d.animo || "")) text += " Dolor nocturno que despierta; duerme mal.";
+  if (/fuma|tabaco|cigarr/i.test(f.d.hab || "") && !/no fuma/i.test(f.d.hab || "")) text += " Fuma.";
   K.ri.filter(x => x.st === "c" && x.txt).forEach(x => text += " " + x.txt);
   let best = null; LES.forEach(l => { if (K.rk && EV_LREG[l.r] !== K.rk) return; if (EV_POST.test(l.id) && !K.surg) return; let s = 0; (EV_LES[l.id] || []).forEach(id => { if (f.sp[id] === "+") s += 3; if (f.sp[id] === "−" && EVT[id] && EVT[id].u === "D") s -= 2; }); if (K.dxL && l.id === K.dxL.id) s += 0.5; if (s > 0 && (!best || s > best.s)) best = {l, s}; });
   if (best && K.dxL && best.l.id !== K.dxL.id && best.s < 3.5) best = null;
@@ -2851,7 +2980,7 @@ function fxTreat(scroll){
   cifRun(scroll, {text:T.text, target:"fxR", les:T.les, summary:T.summary, contra:T.contra, who:f.d.nombre || ""});
 }
 // ---------- personas: página con Evaluación y Tratamiento ----------
-const perSt = {tab:"ev", fx:null};
+const perSt = {tab:"ev", fx:null, edit:false};
 function kxFichasOf(name){ const n = norm(name || ""); return n ? fxList().filter(x => norm(x.f.d.nombre || "") === n) : []; }
 function kxOpenFicha(id, f){ fxSt.id = id; fxSt.f = JSON.parse(JSON.stringify(f)); ["d","rom","mmt","fun","sp","pos","q","ri"].forEach(k => fxSt.f[k] = fxSt.f[k] || {}); fxSt.f.segs = fxSt.f.segs || []; cifSt.tab = "fic"; go("cif"); }
 async function kxNewFicha(name, base){
@@ -2868,14 +2997,17 @@ function renderPerson(){
   const F = kxFichasOf(key === NOWHO ? "" : key);
   const cur = F.find(x => x.id === perSt.fx) || F[0];
   if (!F.length && !days.length){ view = "home"; return renderHome(); }
-  $("main").innerHTML = `<div class="page-h"><div><h2><span class="per-ini">${esc(initials(key))}</span>${esc(key)}</h2><p class="crumb"><button data-nav="home">Inicio</button> › Personas › ${esc(key)}</p></div></div>
+  $("main").innerHTML = `<div class="page-h"><div><h2><span class="per-ini">${esc(initials(key))}</span>${esc(key)}</h2><p class="crumb"><button data-nav="home">Inicio</button> › Personas › ${esc(key)}</p></div>${canWrite ? `<div class="per-acts"><button class="b2 sm" id="perRen">✏️ Cambiar nombre</button><button class="b3 sm" id="perDel">🗑 Eliminar persona</button></div>` : ""}</div>
     <div class="ev-tabs" role="tablist"><button role="tab" data-pt="ev" aria-selected="${perSt.tab === "ev"}">🩺 Evaluación</button><button role="tab" data-pt="tr" aria-selected="${perSt.tab === "tr"}">🏋️ Tratamiento</button></div>
     <div id="perBody"></div>`;
-  $("main").querySelectorAll("[data-pt]").forEach(b => b.addEventListener("click", () => { perSt.tab = b.dataset.pt; renderPerson(); }));
+  $("main").querySelectorAll("[data-pt]").forEach(b => b.addEventListener("click", () => { kxEditClose(); perSt.tab = b.dataset.pt; renderPerson(); }));
+  if ($("perDel")) $("perDel").addEventListener("click", () => kxDelPerson(key));
+  if ($("perRen")) $("perRen").addEventListener("click", () => kxRenamePerson(key));
   const B = $("perBody");
   if (perSt.tab === "ev"){
     if (!cur){ B.innerHTML = `<section class="cif-card"><h3>Aún no tiene ficha clínica</h3><p>Crea su ficha para registrar la anamnesis, el examen físico y obtener el diagnóstico kinesiológico según la CIF.</p>${canWrite ? `<div class="row-btns"><button class="b1" id="perNew">+ Crear ficha clínica</button></div>` : ""}</section>`; }
     else {
+      if (perSt.edit && canWrite){ kxEditRender(B, cur); return; }
       const f = cur.f, d = f.d; ["rom","mmt","fun","sp","pos","q","ri"].forEach(k => f[k] = f[k] || {}); f.segs = f.segs || []; d.acts = d.acts || []; d.parts = d.parts || [];
       const Fd = fxFindings(f), K = kxAnalyze(f);
       const row = (l, v) => v ? `<tr><th>${esc(l)}</th><td>${esc(Array.isArray(v) ? v.join(", ") : v)}</td></tr>` : "";
@@ -2884,27 +3016,83 @@ function renderPerson(){
       B.innerHTML = `
       ${F.length > 1 ? `<div class="rchips per-fx">${F.map(x => `<button class="rchip${x.id === cur.id ? " on" : ""}" data-pfx="${esc(x.id)}">${esc(new Date(x.f.created || x.upd).toLocaleDateString("es-CL"))}</button>`).join("")}</div>` : ""}
       <section class="cif-card"><h3>Diagnóstico kinesiológico (CIF)</h3>${kxCifHtml(f, true)}</section>
-      <section class="cif-card"><h3>Anamnesis</h3><table class="fx-t per-t">${row("Edad / sexo", [d.edad ? d.edad + " años" : "", d.sexo].filter(Boolean).join(" · "))}${row("Ocupación", d.ocup)}${row("Motivo de consulta", d.motivo)}${row("Mecanismo", d.mec)}${row("Diagnóstico médico", d.dx + (K.dxL ? " → " + K.dxL.n : ""))}${row("Fecha / evolución", [d.fecha, d.evol].filter(Boolean).join(" · "))}${row("Lado", d.lado)}
+      <section class="cif-card"><div class="per-sh"><h3>Anamnesis</h3>${canWrite ? `<button class="b1 sm" id="perEdit">✏️ Editar anamnesis</button>` : ""}</div><table class="fx-t per-t">${row("Edad / sexo", [d.edad ? d.edad + " años" : "", d.sexo].filter(Boolean).join(" · "))}${row("Ocupación", d.ocup)}${row("Motivo de consulta", d.motivo)}${row("Mecanismo", d.mec)}${row("Diagnóstico médico", d.dx + (K.dxL ? " → " + K.dxL.n : ""))}${row("Fecha / evolución", [d.fecha, d.evol].filter(Boolean).join(" · "))}${row("Lado", d.lado)}
         ${row("Dolor", [d.dloc, d.ena_a ? "ENA " + d.ena_a + "/10" : "", (d.dtipo || []).join(", ").toLowerCase(), d.dgat ? "aumenta al " + d.dgat : ""].filter(Boolean).join(" · "))}${row("Actividades limitadas", [...d.acts, d.avd].filter(Boolean))}${row("Participación", [...d.parts, d.part].filter(Boolean))}${row("Antecedentes", [d.enf, d.farm, d.cir, d.lesant].filter(Boolean).join(" · "))}${row("Objetivo", d.obj)}</table></section>
       <section class="cif-card"><h3>Examen físico</h3>${Fd.hum.length || pos.length || neg.length || K.ri.some(x => x.st) ? `<ul>${Fd.hum.filter(h => !/^Test positivo/.test(h)).map(h => `<li>${esc(h)}</li>`).join("")}</ul>${pos.length ? `<p><b>Tests positivos:</b> ${esc(pos.join(", "))}</p>` : ""}${neg.length ? `<p><b>Tests negativos:</b> ${esc(neg.join(", "))}</p>` : ""}
         ${K.ri.filter(x => x.st === "c" || x.st === "d").map(x => `<p>${x.st === "c" ? "✅" : "❌"} ${esc(FSEG[x.seg])}: ${esc(x.h)} (${x.st === "c" ? "confirmada" : "descartada"})</p>`).join("")}` : `<p class="muted">Aún no hay examen físico registrado.</p>`}</section>
       <div class="row-btns"><button class="b1" id="perOpen">✏️ Abrir ficha completa</button>${canWrite ? `<button class="b2" id="perRe">+ Reevaluación</button>` : ""}<button class="b2" id="perPr">🖨️ Imprimir</button></div>`;
       $("perOpen").addEventListener("click", () => kxOpenFicha(cur.id, cur.f));
+      if ($("perEdit")) $("perEdit").addEventListener("click", () => { perSt.edit = true; renderPerson(); });
       if ($("perRe")) $("perRe").addEventListener("click", () => kxNewFicha(key, cur.f));
       $("perPr").addEventListener("click", () => { fxSt.id = cur.id; fxSt.f = JSON.parse(JSON.stringify(cur.f)); fxPrint(); });
       B.querySelectorAll("[data-pfx]").forEach(b => b.addEventListener("click", () => { perSt.fx = b.dataset.pfx; renderPerson(); }));
     }
     if ($("perNew")) $("perNew").addEventListener("click", () => kxNewFicha(key));
   } else {
-    const card = r => { const it = (Array.isArray(r.items) ? r.items : []); return `<button class="per-day" data-pr="${esc(r.id)}"><b>${esc(rLabel(r))}</b>${r.day && r.name ? `<small>${esc(r.name)}</small>` : ""}<span class="per-ths">${it.slice(0, 5).map(x => { const e = findEx(x.ex); return e ? `<span class="th">${e.main ? `<img src="${esc(thumbOf(e.main))}" alt="" loading="lazy">` : bodyMapLite(e.mp, e.ms, zvb(e))}</span>` : ""; }).join("")}</span><small>${it.length} ${it.length === 1 ? "ejercicio" : "ejercicios"}${it.length ? ": " + esc(it.slice(0, 4).map(x => { const e = findEx(x.ex); return e ? e.n : ""; }).filter(Boolean).join(", ")) + (it.length > 4 ? "…" : "") : ""}</small></button>`; };
+    const card = r => { const it = (Array.isArray(r.items) ? r.items : []); return `<div class="per-dayw">${canWrite ? `<button class="per-del" data-delday="${esc(r.id)}" title="Eliminar este día" aria-label="Eliminar ${esc(rLabel(r))}">🗑</button>` : ""}<button class="per-day" data-pr="${esc(r.id)}"><b>${esc(rLabel(r))}</b>${r.day && r.name ? `<small>${esc(r.name)}</small>` : ""}<span class="per-ths">${it.slice(0, 5).map(x => { const e = findEx(x.ex); return e ? `<span class="th">${e.main ? `<img src="${esc(thumbOf(e.main))}" alt="" loading="lazy">` : bodyMapLite(e.mp, e.ms, zvb(e))}</span>` : ""; }).join("")}</span><small>${it.length} ${it.length === 1 ? "ejercicio" : "ejercicios"}${it.length ? ": " + esc(it.slice(0, 4).map(x => { const e = findEx(x.ex); return e ? e.n : ""; }).filter(Boolean).join(", ")) + (it.length > 4 ? "…" : "") : ""}</small></button></div>`; };
     B.innerHTML = `<section class="cif-card"><h3>Ejercicios que estamos haciendo</h3>${days.length ? `<div class="per-days">${days.map(card).join("")}</div>` : `<p class="muted">Aún no tiene días de ejercicios.</p>`}${canWrite ? `<div class="row-btns"><button class="b2" id="perDay">+ Agregar día</button></div>` : ""}</section>
       ${cur ? `<div id="perR"></div>` : `<section class="cif-card"><h3>Tratamiento sugerido</h3><p class="muted">Cuando tenga una ficha clínica con su evaluación, aquí aparecerán los ejercicios, agentes físicos y terapia manual sugeridos.</p></section>`}`;
     B.querySelectorAll("[data-pr]").forEach(b => b.addEventListener("click", () => go(b.dataset.pr)));
+    B.querySelectorAll("[data-delday]").forEach(b => b.addEventListener("click", () => kxDelDay(b.dataset.delday)));
     if ($("perDay")) $("perDay").addEventListener("click", () => addDay(key));
     if (cur){ const f = JSON.parse(JSON.stringify(cur.f)); ["d","rom","mmt","fun","sp","pos","q","ri"].forEach(k => f[k] = f[k] || {}); f.segs = f.segs && f.segs.length ? f.segs : (kxAnalyze(f).rk ? [kxAnalyze(f).rk] : []);
       const T = kxTreatData(f);
       cifRun(false, {text:T.text, target:"perR", les:T.les, contra:T.contra, who:key === NOWHO ? "" : key, summary:`<section class="cif-card"><h3>Tratamiento sugerido</h3><p class="muted">Según la ficha del ${esc(new Date(cur.f.created || cur.upd).toLocaleDateString("es-CL"))}${T.les ? " · " + esc(T.les.n) : ""}. Marca los ejercicios y agrégalos a un día existente o crea uno nuevo.</p></section>`}); }
   }
+}
+
+// ---------- editar anamnesis desde la persona; eliminar y renombrar ----------
+function kxAnamHtml(){
+  const d = fxSt.f.d;
+  return `<h4>Datos personales</h4><div class="fx-grid">${fIn("d.nombre","Nombre")}${fIn("d.edad","Edad","","number")}<label class="fx-f"><span>Sexo</span>${fSel("d.sexo", ["","Femenina","Masculino","Otro"])}</label>${fIn("d.ocup","A qué se dedica / qué hace")}</div>
+    <h4>Anamnesis próxima</h4><div class="fx-grid">${fIn("d.motivo","Motivo de consulta","","ta")}${fIn("d.mec","Mecanismo de lesión","","ta")}${fIn("d.dx","Diagnóstico médico")}${fIn("d.fecha","Fecha de la lesión y/u operación")}<label class="fx-f"><span>Lado afectado</span>${fSel("d.lado", ["","Derecho","Izquierdo","Bilateral"])}</label>${fIn("d.avd","Limitaciones en AVD","","ta")}${fIn("d.part","Restricción en su participación","","ta")}${fIn("d.redes","Redes de apoyo")}${fIn("d.obj","Objetivo de la terapia","","ta")}</div>
+    <h4>Anamnesis remota</h4><div class="fx-grid">${fIn("d.enf","Enfermedades de base / alergias","","ta")}${fIn("d.farm","Fármacos","","ta")}${fIn("d.cir","Antecedentes de cirugía","","ta")}${fIn("d.lesant","Lesiones anteriores","","ta")}${fIn("d.dep","Deportes (cada cuánto)")}${fIn("d.hab","Hábitos (fumar/alcohol/dormir/estrés)")}${fIn("d.viv","Casa o depto / pisos")}${fIn("d.vive","Con quién vive")}${fIn("d.trans","Método de traslado")}</div>
+    <h4>Dolor</h4><div class="fx-grid">${fIn("d.dloc","Localización")}<label class="fx-f"><span>Irradiación</span>${fSel("d.dirr", ["","Sí","No"])}</label>${fIn("d.dirrw","¿Hacia dónde?")}
+      <div class="fx-f"><span>Cómo es</span><div class="fx-obs">${["Punzante","Quemante","Eléctrico","Tirón","Presión"].map(x => `<label><input type="checkbox" data-fc="d.dtipo" value="${x}"${(d.dtipo || []).includes(x) ? " checked" : ""}> ${x}</label>`).join("")}</div></div>
+      ${fIn("d.ena_a","ENA actual","0–10","number")}${fIn("d.ena_max","ENA máxima","0–10","number")}${fIn("d.ena_min","ENA mínima","0–10","number")}<label class="fx-f"><span>Mañana / noche</span>${fSel("d.dmn", ["","Peor en la mañana","Peor en la noche","Igual","Despierta de noche por dolor"])}</label>
+      ${fIn("d.dgat","Actividades que gatillan el dolor","","ta")}${fIn("d.dcalm","Actividades que calman el dolor","","ta")}</div>
+    ${kxCtxHtml()}`;
+}
+function kxEditRender(B, cur){
+  if (fxSt.id !== cur.id || !fxSt.f){ fxSt.id = cur.id; fxSt.f = JSON.parse(JSON.stringify(cur.f)); ["d","rom","mmt","fun","sp","pos","q","ri"].forEach(k => fxSt.f[k] = fxSt.f[k] || {}); fxSt.f.segs = fxSt.f.segs || []; }
+  B.innerHTML = `<section class="cif-card"><div class="per-sh"><h3>Editar anamnesis</h3><span id="fxStat" class="muted"></span></div>
+    <p class="muted">Los cambios se guardan solos. El diagnóstico CIF de abajo se actualiza mientras escribes.</p><div id="perForm">${kxAnamHtml()}</div>
+    <div class="row-btns"><button class="b1" id="perDone">✓ Listo</button><button class="b2" id="perFull">Abrir ficha completa (examen físico)</button></div></section>
+    <section class="cif-card"><h3>Diagnóstico kinesiológico (CIF)</h3><div id="fxCif"></div></section>`;
+  const fm = $("perForm"); fm.addEventListener("input", fxOnInput); fm.addEventListener("change", fxOnInput);
+  kxCifRefresh();
+  $("perDone").addEventListener("click", async () => { await kxEditClose(); const n = (fxSt.f && fxSt.f.d.nombre || "").trim(); renderSide(); if (n && norm(n) !== norm(String(view).slice(4))){ openWho = n; go("per:" + n); } else renderPerson(); });
+  $("perFull").addEventListener("click", async () => { const f = fxSt.f, id = fxSt.id; await kxEditClose(); kxOpenFicha(id, f); });
+}
+async function kxEditClose(){
+  if (!perSt.edit) return; perSt.edit = false;
+  if (fxSt.id && fxSt.f){ clearTimeout(fxSt.timer); await save(fxSt.id, {ficha:1, upd:Date.now(), f:fxSt.f}); }
+}
+async function kxDelDay(id){
+  const r = routines[id]; if (!r) return;
+  const who = str(r.who, 80).trim() || NOWHO;
+  if (!await ask({title:"Eliminar " + rLabel(r), text:`Se borrará este día de ${who}. No se puede deshacer.`, ok:"Eliminar", danger:true})) return;
+  try { await db.collection("rutinas").doc(id).delete(); delete routines[id]; toast("Día eliminado"); } catch(e){ toast("No se pudo eliminar"); return; }
+  const left = people()[who];
+  if (view === id || String(view).startsWith("per:")) go(left ? "per:" + who : "home"); else renderSide();
+}
+async function kxDelPerson(key){
+  const days = people()[key] || [], F = kxFichasOf(key === NOWHO ? "" : key);
+  const parts = [days.length ? `${days.length} ${days.length === 1 ? "día de ejercicios" : "días de ejercicios"}` : "", F.length ? `${F.length} ${F.length === 1 ? "ficha clínica" : "fichas clínicas"}` : ""].filter(Boolean).join(" y ");
+  if (!await ask({title:"Eliminar a " + key, text:`Se ${days.length + F.length === 1 ? "borrará" : "borrarán"} ${parts || "sus datos"}. No se puede deshacer.`, ok:"Eliminar todo", danger:true})) return;
+  let bad = 0;
+  for (const r of days){ try { await db.collection("rutinas").doc(r.id).delete(); delete routines[r.id]; } catch(e){ bad++; } }
+  for (const x of F){ if (!await save(x.id, {deleted:true})) bad++; }
+  if (fxSt.id && F.some(x => x.id === fxSt.id)){ fxSt.id = null; fxSt.f = null; }
+  openWho = null; perSt.edit = false; toast(bad ? "Algunos datos no se pudieron eliminar" : `${key} eliminado/a`); go("home");
+}
+async function kxRenamePerson(key){
+  const n = await ask({title:"Cambiar nombre", text:"Se cambiará en todos sus días de ejercicios y fichas clínicas.", input:"Nombre", value:key === NOWHO ? "" : key, ok:"Guardar"});
+  if (!n || n === key) return;
+  const days = people()[key] || [], F = kxFichasOf(key === NOWHO ? "" : key);
+  days.forEach(r => patchRoutine(r.id, {who:n}));
+  for (const x of F){ const f = JSON.parse(JSON.stringify(x.f)); f.d.nombre = n; await save(x.id, {ficha:1, upd:Date.now(), f}); if (fxSt.id === x.id) fxSt.f = f; }
+  openWho = n; toast("Nombre actualizado"); go("per:" + n);
 }
 
 /* ---------- página: Evaluación ---------- */
@@ -3041,7 +3229,7 @@ function cifRun(scroll, o){
   </section>
   <section class="cif-card"><h3>${nE + 2}. Agentes físicos y terapia manual</h3>
     ${A.map(a => `<div class="ag"><div class="ag-h"><b>${esc(a.n)}</b><span class="verd ${VERD(a.v)}">${esc(a.v)}</span></div>
-      ${a.w ? `<p><b>Dónde:</b> ${esc(a.w)}</p>` : ""}${a.p ? `<p><b>Cómo:</b> ${esc(a.p)}</p>` : ""}<p><b>Por qué:</b> ${esc(a.why)}${sup(a.ref)}</p>${a.c ? `<p class="contra"><b>Precauciones:</b> ${esc(a.c)}</p>` : ""}</div>`).join("")}
+      ${a.w ? `<p><b>Dónde:</b> ${esc(a.w)}</p>` : ""}${a.p ? `<p><b>Cómo:</b> ${esc(a.p)}</p>` : ""}<p><b>Por qué:</b> ${esc(a.why)}${sup(a.ref)}</p>${a.c ? `<p class="contra"><b>Precauciones:</b> ${esc(a.c)}</p>` : ""}${a.det ? `<details class="ag-more" open><summary>📍 Dónde exactamente y cómo encontrar el punto</summary>${a.det}</details>` : ""}${a.say ? `<details class="ag-more" open><summary>💬 Qué decirle al paciente</summary>${eduHtml(a.say)}</details>` : ""}</div>`).join("")}
   </section>
   ${precs.length ? `<section class="cif-card"><h3>Precauciones</h3><ul>${precs.map(p => `<li>${p}</li>`).join("")}</ul></section>` : ""}
   <section class="cif-card"><h3>Evidencia utilizada</h3><ol class="cif-refs">${allRefs.map(r => `<li><a href="${esc(r[1])}" target="_blank" rel="noopener">${esc(r[0])}</a></li>`).join("")}</ol>
@@ -3590,7 +3778,7 @@ function renderRoutine(){
   if ($("rDup")) $("rDup").addEventListener("click", () => addDay(who || NOWHO, routines[id]));
   if ($("rDel")) $("rDel").addEventListener("click", async () => {
     if (!await ask({title:"Eliminar " + rLabel({day:dayOf(r), name:str(r.name,120)}), text:`Se borrará esta rutina de ${who || "esta persona"}. No se puede deshacer.`, ok:"Eliminar", danger:true})) return;
-    try { await db.collection("rutinas").doc(id).delete(); delete routines[id]; toast("Rutina eliminada"); go("lib"); }
+    try { await db.collection("rutinas").doc(id).delete(); delete routines[id]; toast("Día eliminado"); const w = who || NOWHO; go(people()[w] ? "per:" + w : "home"); }
     catch(err){ toast("No se pudo eliminar (" + (err && err.code || "error") + ")"); }
   });
   const box = $("items");
