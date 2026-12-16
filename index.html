@@ -411,7 +411,7 @@ dialog::backdrop{background:rgba(10,20,24,.6)}
 .motion img,.motion video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .musc img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
 .musc .noimg{position:absolute;padding:14px;text-align:center}
-.motion img.b{animation:flip 1.8s steps(1) infinite}
+.motion img.b{animation:flip var(--fd,1.8s) steps(1) infinite}
 @keyframes flip{0%{opacity:0}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.motion img.b{animation:none;opacity:0}}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 18px;margin:16px 0}
@@ -675,6 +675,8 @@ html.vm .ic{width:44px;height:34px}
 .pastebtn{margin:8px 8px 0 0;align-self:flex-start}.pastehint{display:block;color:var(--muted);font-size:12px;margin-top:4px}
 .upstat{font-size:13px;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--accent-soft)}.upstat.bad{background:color-mix(in srgb,var(--p-red,#d33) 14%,var(--surface));font-weight:600}
 .pverr{display:flex;flex-direction:column;gap:6px;padding:14px;border:2px dashed var(--p-red,#d33);border-radius:10px;font-size:13.5px;background:var(--surface)}.pverr a{font-weight:700}
+.twoph .two{margin-top:6px}.tp-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:10px 0 6px}.tp-row select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;margin-left:6px}
+.tp-prev{width:180px;flex:none}.twoph > small{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -703,7 +705,7 @@ html.vm .ic{width:44px;height:34px}
     <div id="rlist"></div>
     <button class="newr" id="newP" hidden>+ Nueva persona</button>
     <div class="acct" id="acct" hidden></div>
-    <p class="ver-tag">Versión 23: detecta el formato real del archivo y explica por qué no se ve</p>
+    <p class="ver-tag">Versión 24: dos fotos que se alternan como GIF</p>
     <div class="vista"><p>Ver la página en versión</p><div class="seg" id="seg" role="group" aria-label="Versión"><button data-v="auto">Automática</button><button data-v="m">Celular</button><button data-v="d">Computador</button></div></div>
   </aside>
   <main id="main"></main>
@@ -820,14 +822,15 @@ function all(){
 }
 function merge(b, e){
   e = e || {};
-  const gif = blob(e.f0);
+  const gif = blob(e.f0), p0 = blob(e.p0), p1 = blob(e.p1);
+  const two = p0 || p1 ? [p0 || b.i0 || "", p1 || b.i1 || ""] : [b.i0 || "", b.i1 || ""];
   return {
     id:b.id, custom:!!e.custom,
     n: str(e.n,120) || b.n,
     z: toZone(e.z ? e.z : b.z), k: !!(b.k || e.k), h: typeof e.h === "string" ? str(e.h, 3000) : (b.h || ""), mp: toAnat(e.mp ? e.mp : b.mp), ms: toAnat(e.ms ? e.ms : b.ms), im: e.im ? arr(e.im) : b.im,
     t: typeof e.t === "string" ? e.t : b.t, lv: typeof e.lv === "string" ? e.lv : b.lv, en:b.en,
     gif, photo0: b.i0, photo1: b.i1,
-    main: gif || b.i0 || "", alt: gif ? "" : (b.i1 || ""),
+    main: gif || two[0], alt: gif ? "" : two[1], p0, p1, spd: [0.5, 0.9, 1.5].includes(+e.spd) ? +e.spd : 0.9,
     musc: blob(e.fm),
     fav: e.fav === true, notes: str(e.notes,4000), link: str(e.link,600)
   };
@@ -4148,7 +4151,7 @@ function openDetail(id){
   const mainFig = yid ? `<div class="motion">${ytEmbed(yid, true)}</div>`
     : x.gif
     ? (isVid(x.gif) ? `<div class="motion"><video src="${esc(x.gif)}" muted loop playsinline autoplay preload="auto"></video></div>` : `<div class="motion"><img src="${esc(x.gif)}" alt="Ejercicio"></div>`)
-    : x.main ? `<div class="motion"><img src="${esc(x.main)}" alt="Posición inicial">${x.alt ? `<img class="b" src="${esc(x.alt)}" alt="Posición final">` : ""}</div><figcaption>${canWrite ? "Foto de referencia. Toca Editar para subir tu GIF o video." : "Foto de referencia"}</figcaption>`
+    : x.main ? `<div class="motion" style="--fd:${x.spd * 2}s"><img src="${esc(x.main)}" alt="Posición inicial">${x.alt ? `<img class="b" src="${esc(x.alt)}" alt="Posición final">` : ""}</div><figcaption>${canWrite ? "Foto de referencia. Toca Editar para subir tu GIF o video." : "Foto de referencia"}</figcaption>`
     : `<div class="motion"><span class="noimg">${canWrite ? "Aún sin GIF ni video. Toca Editar para subir uno." : "Sin imagen"}</span></div>`;
   const muscFig = `<div class="bmwrap">${bodyMap(x.mp, x.ms)}<div class="bm-leg"><span><i style="background:var(--p-red)"></i>Principal</span><span><i style="background:var(--bm-s)"></i>Secundario</span></div></div><figcaption>Músculos trabajados (se actualiza solo al editar los músculos)</figcaption>`;
   dlg.innerHTML = `
@@ -4201,7 +4204,7 @@ function openForm(id){
   const x = id ? findEx(id) : {id:null, n:"", z:[], mp:[], ms:[], im:[], t:"Fuerza", lv:"Principiante", gif:"", main:"", musc:"", link:"", photo0:""};
   const dlg = $("dlg"); dlg.onclose = null;
   dlg.style.setProperty("--zc","var(--brand)");
-  const up = {f0:undefined, fm:undefined};
+  const up = {f0:undefined, fm:undefined, p0:undefined, p1:undefined};
   const setPv0 = src => { const b = $("pv0box"); if (b) b.innerHTML = pvHtml(src); };
   dlg.innerHTML = `
   <div class="dlg-head"><h2>${id ? "Editar ejercicio" : "Nuevo ejercicio"}</h2><button class="x" data-act="close" aria-label="Cerrar">✕</button></div>
@@ -4211,6 +4214,16 @@ function openForm(id){
     <div class="acbox" id="acBox" hidden></div>
     ${assets ? `<div class="f two gifonly">
       <div class="upl"><span>GIF o video del ejercicio</span><div id="pv0box">${pvHtml(x.main)}</div><input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" data-slot="f0"><small>GIF, foto o video corto (MP4, WebM o MOV), o un link de YouTube. Se reproduce en bucle y sin sonido. Máximo 50 MB.</small><div class="urlrow"><input type="url" id="mediaUrl" placeholder="O pega un link de YouTube o la dirección (URL) de una imagen, GIF o video" aria-label="Dirección de la imagen"><button type="button" class="b2" id="useUrl">Usar dirección</button></div>${x.gif ? `<button type="button" class="clear" data-reset="f0">Quitar GIF o video</button>` : ""}</div>
+    </div>
+    <div class="f twoph"><span>O dos fotos que se alternan como un GIF (posición inicial y final)</span>
+      <div class="two">
+        <div class="upl"><small><b>1 · Posición inicial</b></small><img class="pv" id="pv_p0" src="${esc(x.p0 || "")}" alt=""${x.p0 ? "" : " hidden"}><input type="file" accept="image/*" data-slot="p0"></div>
+        <div class="upl"><small><b>2 · Posición final</b></small><img class="pv" id="pv_p1" src="${esc(x.p1 || "")}" alt=""${x.p1 ? "" : " hidden"}><input type="file" accept="image/*" data-slot="p1"></div>
+      </div>
+      <div class="tp-row"><label>Velocidad <select name="spd"><option value="1.5"${x.spd === 1.5 ? " selected" : ""}>Lenta</option><option value="0.9"${x.spd === 0.9 ? " selected" : ""}>Normal</option><option value="0.5"${x.spd === 0.5 ? " selected" : ""}>Rápida</option></select></label>
+        <div class="motion tp-prev" id="tpPrev" style="--fd:${x.spd * 2}s"${x.p0 && x.p1 ? "" : " hidden"}><img src="${esc(x.p0 || "")}" alt="Vista previa"><img class="b" src="${esc(x.p1 || "")}" alt=""></div>
+        ${x.p0 || x.p1 ? `<button type="button" class="clear" data-reset2="1">Quitar las dos fotos</button>` : ""}</div>
+      <small>Al guardar las dos fotos, se mostrarán alternándose en lugar del GIF o video.</small>
     </div>` : ""}
     <div class="f"><span>Zona</span>${picks("z", ZONES.map(z=>z[0]), x.z)}</div>
     <div class="f"><span>Implemento</span>${picks("im", IMPS, x.im)}</div>
@@ -4222,8 +4235,13 @@ function openForm(id){
     <div class="f"><span>Video / link (opcional, empieza con https://)</span><input type="url" name="link" placeholder="https://…" value="${esc(x.link)}"></div>
     <div class="row-btns"><button class="b1" type="submit">${id ? "Guardar cambios" : "Agregar ejercicio"}</button><button class="b2" type="button" data-act="close">Cancelar</button></div>
   </form>`;
+  const tpUpd = () => { const a = up.p0 !== undefined ? up.p0 : x.p0, b = up.p1 !== undefined ? up.p1 : x.p1, pr = $("tpPrev"); if (!pr) return;
+    pr.hidden = !(a && b); if (a) pr.querySelector("img").src = a; if (b) pr.querySelector("img.b").src = b;
+    const sp = $("frm").querySelector("[name=spd]"); pr.style.setProperty("--fd", (+sp.value * 2) + "s"); };
+  { const sp = $("frm") && $("frm").querySelector("[name=spd]"); if (sp) sp.addEventListener("change", tpUpd); }
   dlg.onclick = e => {
     if (e.target === dlg) return dlg.close();
+    if (e.target.closest("[data-reset2]")){ up.p0 = ""; up.p1 = ""; ["p0","p1"].forEach(s => { const pv = $("pv_" + s); pv.hidden = true; pv.removeAttribute("src"); }); $("tpPrev").hidden = true; e.target.closest("[data-reset2]").remove(); toast("Se quitarán al guardar"); return; }
     const r = e.target.closest("[data-reset]");
     if (r){ const s = r.dataset.reset; up[s] = ""; if (s === "f0") setPv0(x.photo0 || ""); else if ($("pvm")) $("pvm").removeAttribute("src"); r.remove(); toast("Se quitará al guardar"); return; }
     if (e.target.closest("[data-act=close]")) id ? openDetail(id) : dlg.close();
@@ -4231,6 +4249,7 @@ function openForm(id){
   dlg.querySelectorAll("input[type=file]").forEach(inp => inp.addEventListener("change", async () => {
     let f = inp.files && inp.files[0]; if (!f || !assets) return; f = await fixType(f);
     const slot = inp.dataset.slot;
+    if (/^p[01]$/.test(slot) && !/^image\//.test(f.type)){ upStat(inp, "Aquí solo van fotos (JPG, PNG, WebP). Los videos y GIF van arriba.", 1); return; }
     const isGif = (f.type === "image/gif" || /\.gif$/i.test(f.name || ""));
     const isVideo = /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v)$/i.test(f.name || "");
     if (isVideo && f.size > 50*1024*1024){ upStat(inp, "El video es muy pesado (máximo 50 MB). Prueba con uno más corto.", 1); return; }
@@ -4241,8 +4260,10 @@ function openForm(id){
       const b = (isGif || isVideo) ? f : await shrink(f, slot === "fm" ? 1200 : 900);
       const res = await assets.upload(b, {type: isVideo ? vtype : isGif ? "image/gif" : "image/jpeg"});
       up[slot] = res.id;
-      if (slot === "f0") setPv0(res.url); else if ($("pvm")) $("pvm").src = res.url;
-      upStat(inp, "✓ " + (isVideo ? "Video listo" : isGif ? "GIF listo" : "Imagen lista") + ". Toca Guardar para conservarlo.");
+      if (slot === "f0") setPv0(res.url);
+      else if (/^p[01]$/.test(slot)){ const pv = $("pv_" + slot); pv.src = res.url; pv.hidden = false; tpUpd(); }
+      else if ($("pvm")) $("pvm").src = res.url;
+      upStat(inp, "✓ " + (isVideo ? "Video listo" : isGif ? "GIF listo" : "Imagen lista") + ". Toca Guardar.");
     }catch(err){ upStat(inp, "No se pudo subir: " + (err && err.code || "error"), 1); }
   }));
   const updMap = () => { const f = $("frm"); if (!f || !$("fMap")) return; const g = n => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map(i => i.value); $("fMap").innerHTML = bodyMap(g("mp"), g("ms")); };
@@ -4295,6 +4316,12 @@ function openForm(id){
     const data = { n, z:fd.getAll("z"), im:fd.getAll("im"), mp:fd.getAll("mp"), ms:fd.getAll("ms"), t:String(fd.get("t")||""), lv:String(fd.get("lv")||""), link, h:String(fd.get("h")||"").trim() };
     if (up.f0 !== undefined) data.f0 = up.f0;
     if (up.fm !== undefined) data.fm = up.fm;
+    if (up.p0 !== undefined) data.p0 = up.p0;
+    if (up.p1 !== undefined) data.p1 = up.p1;
+    data.spd = +(fd.get("spd") || 0.9);
+    const np0 = data.p0 !== undefined ? data.p0 : x.p0, np1 = data.p1 !== undefined ? data.p1 : x.p1;
+    if ((up.p0 || up.p1) && np0 && np1) data.f0 = ""; // las dos fotos nuevas reemplazan al GIF o video
+    else if ((up.p0 || up.p1) && !(np0 && np1)) toast("Sube también la otra foto para que se alternen");
     let nid = id;
     if (!nid){ nid = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); data.custom = true; }
     if (await save(nid, data)){ toast(id ? "Cambios guardados" : "Ejercicio agregado"); openDetail(nid); }
