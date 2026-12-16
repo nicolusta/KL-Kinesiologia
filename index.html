@@ -700,7 +700,7 @@ html.vm .ic{width:44px;height:34px}
     <div id="rlist"></div>
     <button class="newr" id="newP" hidden>+ Nueva persona</button>
     <div class="acct" id="acct" hidden></div>
-    <p class="ver-tag">Versión 20: preguntas clínicas para marcar, banderas rojas y amarillas, objetivos y rutina para la casa</p>
+    <p class="ver-tag">Versión 21: subida de GIF corregida y mensajes claros si falla</p>
     <div class="vista"><p>Ver la página en versión</p><div class="seg" id="seg" role="group" aria-label="Versión"><button data-v="auto">Automática</button><button data-v="m">Celular</button><button data-v="d">Computador</button></div></div>
   </aside>
   <main id="main"></main>
@@ -935,7 +935,7 @@ function bodyMap(mp, ms){
 
 /* ---------- toast ---------- */
 let toastT;
-function toast(msg){ const t=$("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("show"), 2600); }
+function toast(msg){ const t=$("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("show"), Math.max(2600, String(msg).length * 70)); }
 
 /* ---------- vista (celular / computador) ---------- */
 let vista = "auto";
@@ -1130,8 +1130,9 @@ function lesImgDialog(l){
   const pv = src => { $("liPv").innerHTML = `<div class="lm">${lesMedia(src, true)}</div>`; };
   $("liFile").addEventListener("change", async () => {
     const f = $("liFile").files && $("liFile").files[0]; if (!f || !assets) return;
-    const isGif = f.type === "image/gif", isVideo = /^video\//.test(f.type);
+    const isGif = (f.type === "image/gif" || /\.gif$/i.test(f.name || "")), isVideo = /^video\//.test(f.type);
     if (isVideo && f.size > 50*1024*1024){ toast("El video es muy pesado (máximo 50 MB)"); return; }
+    if (isGif && f.size > 45*1024*1024){ toast("El GIF es muy pesado (máximo 45 MB)"); return; }
     try {
       toast("Subiendo…");
       const b = (isGif || isVideo) ? f : await shrink(f, 1200);
@@ -3366,8 +3367,9 @@ function mediaDialog(key, title, onDone){
   const pv = src => { $("mdPv").innerHTML = `<div class="lm">${lesMedia(src, true)}</div>`; };
   $("mdFile").addEventListener("change", async () => {
     const f = $("mdFile").files && $("mdFile").files[0]; if (!f || !assets) return;
-    const isGif = f.type === "image/gif", isVideo = /^video\//.test(f.type);
+    const isGif = (f.type === "image/gif" || /\.gif$/i.test(f.name || "")), isVideo = /^video\//.test(f.type);
     if (isVideo && f.size > 50*1024*1024){ toast("El video es muy pesado (máximo 50 MB)"); return; }
+    if (isGif && f.size > 45*1024*1024){ toast("El GIF es muy pesado (máximo 45 MB)"); return; }
     try { toast("Subiendo…"); const b = (isGif || isVideo) ? f : await shrink(f, 1200);
       const res = await assets.upload(b, {type: isVideo ? (f.type || "video/mp4") : isGif ? "image/gif" : "image/jpeg"}); val = res.id; pv(res.url || res.id); toast("Lista. Toca Guardar."); }
     catch(err){ toast("No se pudo subir (" + (err && err.code || "error") + ")"); }
@@ -4226,10 +4228,10 @@ function openForm(id){
   dlg.querySelectorAll("input[type=file]").forEach(inp => inp.addEventListener("change", async () => {
     const f = inp.files && inp.files[0]; if (!f || !assets) return;
     const slot = inp.dataset.slot;
-    const isGif = f.type === "image/gif";
+    const isGif = (f.type === "image/gif" || /\.gif$/i.test(f.name || ""));
     const isVideo = /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v)$/i.test(f.name || "");
     if (isVideo && f.size > 50*1024*1024){ toast("El video es muy pesado (máximo 50 MB). Prueba con uno más corto."); return; }
-    if (isGif && f.size > 15*1024*1024){ toast("El GIF es muy pesado (máximo 15 MB)"); return; }
+    if (isGif && f.size > 45*1024*1024){ toast("El GIF es muy pesado (máximo 45 MB). Prueba con uno más corto o conviértelo a MP4."); return; }
     try{
       toast(isVideo ? "Subiendo video… puede tardar un poco" : "Subiendo…");
       const vtype = isVideo ? (f.type || (/\.webm$/i.test(f.name) ? "video/webm" : /\.mov$/i.test(f.name) ? "video/quicktime" : "video/mp4")) : null;
@@ -4392,9 +4394,23 @@ const mkAssets = () => ({
     const ext = type === "image/gif" ? "gif" : type === "image/png" ? "png" : type === "video/webm" ? "webm" : type === "video/quicktime" ? "mov" : /^video\//.test(type) ? "mp4" : "jpg";
     const rnd = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
     const path = `${uid}/${rnd}.${ext}`;
-    const { error } = await sb.storage.from("imagenes").upload(path, file, { contentType: type, upsert: false });
-    if (error) throw { code: error.message };
+    let error;
+    try { ({ error } = await sb.storage.from("imagenes").upload(path, file, { contentType: type, upsert: false })); }
+    catch(e){ throw { code: "sin conexión a internet o la subida se cortó" }; }
+    if (error){
+      const m = String(error.message || error.error || error.statusCode || error);
+      const why = /mime|content.?type|not (supported|allowed)/i.test(m) ? "tu almacenamiento de Supabase no acepta este tipo de archivo; ejecuta de nuevo configurar-supabase.sql"
+        : /size|large|exceed|413/i.test(m) ? "el archivo supera el límite de tu almacenamiento de Supabase (50 MB)"
+        : /row.level|policy|unauthori|403|jwt/i.test(m) ? "sin permiso para subir; cierra sesión, vuelve a entrar y, si sigue, ejecuta configurar-supabase.sql"
+        : /bucket.*not.*found|not.?found/i.test(m) ? "no existe la carpeta «imagenes» en Supabase; ejecuta configurar-supabase.sql"
+        : m;
+      throw { code: why };
+    }
     const url = sb.storage.from("imagenes").getPublicUrl(path).data.publicUrl;
+    if (/^image\//.test(type)){
+      const ok = await new Promise(res => { const im = new Image(); const tm = setTimeout(() => res(true), 15000); im.onload = () => { clearTimeout(tm); res(true); }; im.onerror = () => { clearTimeout(tm); res(false); }; im.src = url; });
+      if (!ok) throw { code: "se subió, pero no se puede ver: en Supabase la carpeta «imagenes» debe ser pública; ejecuta de nuevo configurar-supabase.sql" };
+    }
     return { id: url, url };
   }
 });
