@@ -672,6 +672,7 @@ html.vm .ic{width:44px;height:34px}
 .kx-sub{margin:18px 0 6px;font-size:18px;border-top:2px solid var(--line);padding-top:12px}
 .homeb{font-size:12px}
 .kx-chk label{display:flex;gap:8px;align-items:flex-start;line-height:1.3;padding:3px 0}.kx-chk input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
+.pastebtn{margin:8px 8px 0 0;align-self:flex-start}.pastehint{display:block;color:var(--muted);font-size:12px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -700,7 +701,7 @@ html.vm .ic{width:44px;height:34px}
     <div id="rlist"></div>
     <button class="newr" id="newP" hidden>+ Nueva persona</button>
     <div class="acct" id="acct" hidden></div>
-    <p class="ver-tag">Versión 21: subida de GIF corregida y mensajes claros si falla</p>
+    <p class="ver-tag">Versión 22: pegar imágenes con Ctrl+V o con el botón «Pegar imagen»</p>
     <div class="vista"><p>Ver la página en versión</p><div class="seg" id="seg" role="group" aria-label="Versión"><button data-v="auto">Automática</button><button data-v="m">Celular</button><button data-v="d">Computador</button></div></div>
   </aside>
   <main id="main"></main>
@@ -4312,6 +4313,45 @@ function shrink(file, max){
     img.src = url;
   });
 }
+
+/* ---------- pegar imágenes (Ctrl+V o botón «Pegar imagen») ---------- */
+let pasteTarget = null;
+document.addEventListener("focusin", e => { if (e.target.matches && e.target.matches('input[type="file"]')) pasteTarget = e.target; });
+document.addEventListener("click", e => { const i = e.target.closest && e.target.closest('input[type="file"]'); if (i) pasteTarget = i; });
+function pasteBox(){ const d = [...document.querySelectorAll("dialog[open]")].pop(); return d || null; }
+function pasteInput(){ const box = pasteBox(); if (!box) return null; return pasteTarget && box.contains(pasteTarget) && pasteTarget.isConnected ? pasteTarget : box.querySelector('input[type="file"]'); }
+function pasteFile(inp, blob){
+  const type = blob.type || "image/png", ext = (type.split("/")[1] || "png").replace("jpeg", "jpg");
+  const file = blob instanceof File && blob.name && blob.name !== "image.png" ? blob : new File([blob], `pegada-${Date.now()}.${ext}`, {type});
+  try { const dt = new DataTransfer(); dt.items.add(file); inp.files = dt.files; }
+  catch(_){ toast("Este navegador no permite pegar imágenes aquí. Usa «Elegir archivo»."); return; }
+  inp.dispatchEvent(new Event("change", {bubbles:true}));
+}
+document.addEventListener("paste", e => {
+  const inp = pasteInput(); if (!inp) return;
+  const items = [...(e.clipboardData && e.clipboardData.items || [])];
+  const it = items.find(x => x.kind === "file" && /^(image|video)\//.test(x.type));
+  const f = it && it.getAsFile();
+  if (!f) return; // texto normal: se pega como siempre
+  e.preventDefault(); pasteFile(inp, f);
+});
+async function pasteFromButton(inp){
+  if (!navigator.clipboard || !navigator.clipboard.read){ toast("Copia la imagen y presiona Ctrl+V (en Mac, Cmd+V) con esta ventana abierta."); return; }
+  try {
+    const items = await navigator.clipboard.read();
+    for (const it of items){ const t = it.types.find(x => /^image\//.test(x)); if (t){ pasteFile(inp, await it.getType(t)); return; } }
+    toast("No hay ninguna imagen copiada. Copia una imagen (clic derecho → Copiar imagen) y vuelve a tocar «Pegar».");
+  } catch(_){ toast("No se pudo leer el portapapeles. Copia la imagen y presiona Ctrl+V (en Mac, Cmd+V)."); }
+}
+// agrega el botón «Pegar imagen» junto a cada selector de archivo de las ventanas
+const pasteObs = new MutationObserver(() => document.querySelectorAll('dialog input[type="file"]:not([data-pastebtn])').forEach(inp => {
+  inp.dataset.pastebtn = "1";
+  const b = document.createElement("button"); b.type = "button"; b.className = "b2 sm pastebtn"; b.textContent = "📋 Pegar imagen";
+  b.addEventListener("click", () => { pasteTarget = inp; pasteFromButton(inp); });
+  const h = document.createElement("small"); h.className = "pastehint"; h.textContent = "También puedes copiar una imagen y presionar Ctrl+V (Cmd+V en Mac).";
+  inp.after(b, h);
+}));
+pasteObs.observe(document.body, {childList:true, subtree:true});
 
 async function save(id, patch){
   if (!db || !canWrite){ toast("Los cambios no se pueden guardar en esta vista"); return false; }
