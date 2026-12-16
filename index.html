@@ -673,6 +673,8 @@ html.vm .ic{width:44px;height:34px}
 .homeb{font-size:12px}
 .kx-chk label{display:flex;gap:8px;align-items:flex-start;line-height:1.3;padding:3px 0}.kx-chk input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
 .pastebtn{margin:8px 8px 0 0;align-self:flex-start}.pastehint{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.upstat{font-size:13px;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--accent-soft)}.upstat.bad{background:color-mix(in srgb,var(--p-red,#d33) 14%,var(--surface));font-weight:600}
+.pverr{display:flex;flex-direction:column;gap:6px;padding:14px;border:2px dashed var(--p-red,#d33);border-radius:10px;font-size:13.5px;background:var(--surface)}.pverr a{font-weight:700}
 </style>
 </head>
 <body>
@@ -701,7 +703,7 @@ html.vm .ic{width:44px;height:34px}
     <div id="rlist"></div>
     <button class="newr" id="newP" hidden>+ Nueva persona</button>
     <div class="acct" id="acct" hidden></div>
-    <p class="ver-tag">Versión 22: pegar imágenes con Ctrl+V o con el botón «Pegar imagen»</p>
+    <p class="ver-tag">Versión 23: detecta el formato real del archivo y explica por qué no se ve</p>
     <div class="vista"><p>Ver la página en versión</p><div class="seg" id="seg" role="group" aria-label="Versión"><button data-v="auto">Automática</button><button data-v="m">Celular</button><button data-v="d">Computador</button></div></div>
   </aside>
   <main id="main"></main>
@@ -1130,7 +1132,7 @@ function lesImgDialog(l){
   let val;
   const pv = src => { $("liPv").innerHTML = `<div class="lm">${lesMedia(src, true)}</div>`; };
   $("liFile").addEventListener("change", async () => {
-    const f = $("liFile").files && $("liFile").files[0]; if (!f || !assets) return;
+    let f = $("liFile").files && $("liFile").files[0]; if (!f || !assets) return; f = await fixType(f);
     const isGif = (f.type === "image/gif" || /\.gif$/i.test(f.name || "")), isVideo = /^video\//.test(f.type);
     if (isVideo && f.size > 50*1024*1024){ toast("El video es muy pesado (máximo 50 MB)"); return; }
     if (isGif && f.size > 45*1024*1024){ toast("El GIF es muy pesado (máximo 45 MB)"); return; }
@@ -3367,7 +3369,7 @@ function mediaDialog(key, title, onDone){
   let val;
   const pv = src => { $("mdPv").innerHTML = `<div class="lm">${lesMedia(src, true)}</div>`; };
   $("mdFile").addEventListener("change", async () => {
-    const f = $("mdFile").files && $("mdFile").files[0]; if (!f || !assets) return;
+    let f = $("mdFile").files && $("mdFile").files[0]; if (!f || !assets) return; f = await fixType(f);
     const isGif = (f.type === "image/gif" || /\.gif$/i.test(f.name || "")), isVideo = /^video\//.test(f.type);
     if (isVideo && f.size > 50*1024*1024){ toast("El video es muy pesado (máximo 50 MB)"); return; }
     if (isGif && f.size > 45*1024*1024){ toast("El GIF es muy pesado (máximo 45 MB)"); return; }
@@ -4227,21 +4229,21 @@ function openForm(id){
     if (e.target.closest("[data-act=close]")) id ? openDetail(id) : dlg.close();
   };
   dlg.querySelectorAll("input[type=file]").forEach(inp => inp.addEventListener("change", async () => {
-    const f = inp.files && inp.files[0]; if (!f || !assets) return;
+    let f = inp.files && inp.files[0]; if (!f || !assets) return; f = await fixType(f);
     const slot = inp.dataset.slot;
     const isGif = (f.type === "image/gif" || /\.gif$/i.test(f.name || ""));
     const isVideo = /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v)$/i.test(f.name || "");
-    if (isVideo && f.size > 50*1024*1024){ toast("El video es muy pesado (máximo 50 MB). Prueba con uno más corto."); return; }
-    if (isGif && f.size > 45*1024*1024){ toast("El GIF es muy pesado (máximo 45 MB). Prueba con uno más corto o conviértelo a MP4."); return; }
+    if (isVideo && f.size > 50*1024*1024){ upStat(inp, "El video es muy pesado (máximo 50 MB). Prueba con uno más corto.", 1); return; }
+    if (isGif && f.size > 45*1024*1024){ upStat(inp, "El GIF es muy pesado (máximo 45 MB). Prueba con uno más corto o conviértelo a MP4.", 1); return; }
     try{
-      toast(isVideo ? "Subiendo video… puede tardar un poco" : "Subiendo…");
+      upStat(inp, (isVideo ? "Subiendo video… puede tardar un poco" : "Subiendo…") + ` (${(f.size / 1048576).toFixed(1)} MB)`);
       const vtype = isVideo ? (f.type || (/\.webm$/i.test(f.name) ? "video/webm" : /\.mov$/i.test(f.name) ? "video/quicktime" : "video/mp4")) : null;
       const b = (isGif || isVideo) ? f : await shrink(f, slot === "fm" ? 1200 : 900);
       const res = await assets.upload(b, {type: isVideo ? vtype : isGif ? "image/gif" : "image/jpeg"});
       up[slot] = res.id;
       if (slot === "f0") setPv0(res.url); else if ($("pvm")) $("pvm").src = res.url;
-      toast((isVideo ? "Video listo" : "Imagen lista") + ". Toca Guardar para conservarla.");
-    }catch(err){ toast("No se pudo subir (" + (err && err.code || "error") + ")"); }
+      upStat(inp, "✓ " + (isVideo ? "Video listo" : isGif ? "GIF listo" : "Imagen lista") + ". Toca Guardar para conservarlo.");
+    }catch(err){ upStat(inp, "No se pudo subir: " + (err && err.code || "error"), 1); }
   }));
   const updMap = () => { const f = $("frm"); if (!f || !$("fMap")) return; const g = n => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map(i => i.value); $("fMap").innerHTML = bodyMap(g("mp"), g("ms")); };
   const applyAC = (r, from) => {
@@ -4353,6 +4355,41 @@ const pasteObs = new MutationObserver(() => document.querySelectorAll('dialog in
 }));
 pasteObs.observe(document.body, {childList:true, subtree:true});
 
+/* ---------- archivos: reconocer el formato real y mostrar el estado de la subida ---------- */
+async function fixType(f){
+  try {
+    const h = new Uint8Array(await f.slice(0, 16).arrayBuffer());
+    const s = String.fromCharCode(...h);
+    let real = "";
+    if (s.startsWith("GIF8")) real = "image/gif";
+    else if (h[0] === 0xFF && h[1] === 0xD8) real = "image/jpeg";
+    else if (h[0] === 0x89 && s.slice(1, 4) === "PNG") real = "image/png";
+    else if (s.startsWith("RIFF") && s.slice(8, 12) === "WEBP") real = "image/webp";
+    else if (s.slice(4, 8) === "ftyp") real = /qt {2}/.test(s.slice(8, 12)) ? "video/quicktime" : "video/mp4";
+    else if (h[0] === 0x1A && h[1] === 0x45 && h[2] === 0xDF && h[3] === 0xA3) real = "video/webm";
+    if (!real || real === f.type) return f;
+    const ext = {"image/gif":"gif","image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/quicktime":"mov","video/webm":"webm"}[real];
+    const name = (f.name || "archivo").replace(/\.[^.]+$/, "") + "." + ext;
+    if (f.type && f.type !== real) toast(`El archivo «${f.name}» en realidad es ${/^video/.test(real) ? "un video" : "una imagen " + ext.toUpperCase()}: lo subo como tal.`);
+    return new File([f], name, {type: real});
+  } catch(_){ return f; }
+}
+function upStat(inp, msg, bad){
+  toast(msg);
+  let s = inp.parentElement.querySelector(".upstat");
+  if (!s){ s = document.createElement("div"); s.className = "upstat"; inp.after(s); }
+  s.textContent = msg; s.classList.toggle("bad", !!bad);
+}
+// si una vista previa no se puede mostrar, explicarlo en vez de dejar el ícono roto
+document.addEventListener("error", e => {
+  const im = e.target; if (!im || im.tagName !== "IMG" || !im.closest("dialog")) return;
+  if (!(im.classList.contains("pv") || im.closest(".lm"))) return;
+  const src = im.getAttribute("src") || ""; if (!/^https?:/.test(src)) return;
+  const d = document.createElement("div"); d.className = "pverr";
+  d.innerHTML = `<b>No se puede mostrar esta imagen.</b><span>Ábrela en otra pestaña para ver el motivo: si aparece «Bucket not found» o un error de permisos, ejecuta de nuevo <i>configurar-supabase.sql</i> en Supabase. Si se abre bien, el archivo está dañado o no es un GIF real: vuelve a exportarlo o súbelo como video MP4.</span><a href="${esc(src)}" target="_blank" rel="noopener">Abrir la imagen ↗</a>`;
+  im.replaceWith(d);
+}, true);
+
 async function save(id, patch){
   if (!db || !canWrite){ toast("Los cambios no se pueden guardar en esta vista"); return false; }
   const prev = edits[id] || {};
@@ -4448,7 +4485,7 @@ const mkAssets = () => ({
     }
     const url = sb.storage.from("imagenes").getPublicUrl(path).data.publicUrl;
     if (/^image\//.test(type)){
-      const ok = await new Promise(res => { const im = new Image(); const tm = setTimeout(() => res(true), 15000); im.onload = () => { clearTimeout(tm); res(true); }; im.onerror = () => { clearTimeout(tm); res(false); }; im.src = url; });
+      const ok = await new Promise(res => { const im = new Image(); const tm = setTimeout(() => res(true), 30000); im.onload = () => { clearTimeout(tm); res(true); }; im.onerror = () => { clearTimeout(tm); res(false); }; im.src = url; });
       if (!ok) throw { code: "se subió, pero no se puede ver: en Supabase la carpeta «imagenes» debe ser pública; ejecuta de nuevo configurar-supabase.sql" };
     }
     return { id: url, url };
